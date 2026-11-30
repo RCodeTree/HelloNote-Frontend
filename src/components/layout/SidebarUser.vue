@@ -34,9 +34,9 @@ function openProfile(): void {
   app.closeMobile()
 }
 
-function handleLogout(): void {
-  auth.logout()
-  router.push('/login')
+async function handleLogout(): Promise<void> {
+  await auth.logout()
+  await router.push('/login')
 }
 </script>
 

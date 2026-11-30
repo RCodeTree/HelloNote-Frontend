@@ -26,6 +26,11 @@ export async function login(payload: LoginPayload): Promise<{ token: string; use
   return { token: data.access_token, user: mapUser(data.user) }
 }
 
+export async function logout(): Promise<void> {
+  // 通知后端清除 last_active_at，让其他用户看到自己立即离线
+  await http.post('/auth/logout')
+}
+
 export async function register(payload: RegisterPayload): Promise<AuthUser> {
   // 后端请求体为 snake_case：displayName → display_name
   const { data } = await http.post<RawUser>('/auth/register', {

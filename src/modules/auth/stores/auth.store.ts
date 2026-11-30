@@ -85,7 +85,7 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       user.value = await authApi.fetchMe()
     } catch {
-      logout()
+      await logout()
     }
   }
 
@@ -119,10 +119,16 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  function logout(): void {
-    token.value = null
-    user.value = null
-    localStorage.removeItem(TOKEN_KEY)
+  async function logout(): Promise<void> {
+    try {
+      await authApi.logout()
+    } catch {
+      // 网络异常或 token 已失效时，仍需清除本地凭证
+    } finally {
+      token.value = null
+      user.value = null
+      localStorage.removeItem(TOKEN_KEY)
+    }
   }
 
   return { token, user, loading, error, isAuthenticated, login, register, fetchUser, updateProfile, uploadAvatar, logout }
