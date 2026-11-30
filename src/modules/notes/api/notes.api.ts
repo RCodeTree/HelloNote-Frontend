@@ -25,6 +25,7 @@ interface RawPublicNote {
   id: number
   title: string
   excerpt: string
+  content?: string
   format?: 'markdown' | 'text'
   author_id: number
   author_name: string
@@ -45,6 +46,7 @@ function mapPublicNote(r: RawPublicNote): PublicNote {
     id: r.id,
     title: r.title,
     excerpt: r.excerpt,
+    content: r.content ?? '',
     format: r.format ?? 'markdown',
     authorId: r.author_id,
     authorName: r.author_name,

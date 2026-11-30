@@ -31,7 +31,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/notes/square',
     name: 'notes-square',
     component: () => import('@/modules/notes/pages/NotesSquarePage.vue'),
-    meta: { title: '笔记广场', layout: 'default', requiresAuth: true },
+    meta: { title: '笔记广场', layout: 'default', requiresAuth: true, wide: true },
   },
   {
     path: '/notes/new',
@@ -43,7 +43,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/notes/:id/view',
     name: 'note-public',
     component: () => import('@/modules/notes/pages/NotePublicPage.vue'),
-    meta: { title: '公开笔记', layout: 'default', requiresAuth: true },
+    meta: { title: '公开笔记', layout: 'default', requiresAuth: true, wide: true },
   },
   {
     path: '/notes/:id/edit',
@@ -61,7 +61,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/friends/:userId/profile',
     name: 'friend-profile',
     component: () => import('@/modules/friends/pages/FriendProfilePage.vue'),
-    meta: { title: '笔友资料', layout: 'default', requiresAuth: true },
+    meta: { title: '笔友资料', layout: 'default', requiresAuth: true, wide: true },
   },
   {
     path: '/chats',

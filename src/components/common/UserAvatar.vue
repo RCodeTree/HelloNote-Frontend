@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { presenceLabel, type Presence } from '@/modules/friends/utils/presence'
 
 // 用户头像：有 avatarUrl 显示图片；否则显示昵称首字符 + 由用户名确定的背景色。
-// 可选 presence：在右下角叠加在线状态小圆点（绿色在线 / 灰色离线）。
+// 可选 presence：在右下角叠加在线状态小圆点，随头像缩放，带呼吸/脉冲动画。
 const props = withDefaults(
   defineProps<{
     name: string
     url?: string | null
     size?: number
-    /** 在线状态：online 在线（绿点）/ offline 离线（灰点）；不传则不显示状态点 */
-    presence?: 'online' | 'offline'
+    /** 在线状态：online 在线（绿）/ away 离开（黄）/ offline 离线（灰）；不传则不显示状态点 */
+    presence?: Presence
   }>(),
   { url: null, size: 36, presence: undefined },
 )
@@ -42,7 +43,7 @@ const dotSize = computed(() => Math.max(8, Math.round(props.size * 0.24)))
       class="user-avatar__presence"
       :class="`user-avatar__presence--${presence}`"
       :style="{ width: `${dotSize}px`, height: `${dotSize}px` }"
-      :title="presence === 'online' ? '在线' : '离线'"
+      :title="presence ? presenceLabel[presence] : undefined"
     />
   </span>
 </template>
@@ -78,8 +79,11 @@ const dotSize = computed(() => Math.max(8, Math.round(props.size * 0.24)))
 }
 .user-avatar__presence--online {
   background: #4ade80;
-  box-shadow: 0 0 0 0 rgb(74 222 128 / 45%);
   animation: presence-pulse 2.4s var(--ease-standard, ease) infinite;
+}
+.user-avatar__presence--away {
+  background: #fbbf24;
+  animation: presence-pulse-away 3.2s var(--ease-standard, ease) infinite;
 }
 .user-avatar__presence--offline {
   background: var(--text-muted, #9ca3af);
@@ -95,8 +99,20 @@ const dotSize = computed(() => Math.max(8, Math.round(props.size * 0.24)))
     box-shadow: 0 0 0 0 rgb(74 222 128 / 0%);
   }
 }
+@keyframes presence-pulse-away {
+  0% {
+    box-shadow: 0 0 0 0 rgb(251 191 36 / 40%);
+  }
+  70% {
+    box-shadow: 0 0 0 3px rgb(251 191 36 / 0%);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(251 191 36 / 0%);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .user-avatar__presence--online {
+  .user-avatar__presence--online,
+  .user-avatar__presence--away {
     animation: none;
   }
 }

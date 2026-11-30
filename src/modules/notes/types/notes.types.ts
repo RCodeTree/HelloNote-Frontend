@@ -26,6 +26,8 @@ export interface PublicNote {
   id: number
   title: string
   excerpt: string
+  /** 完整内容：仅详情接口返回，列表接口为空字符串 */
+  content: string
   format: NoteFormat
   authorId: number
   authorName: string

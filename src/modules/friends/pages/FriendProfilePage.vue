@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import AppIcon from '@/components/common/AppIcon.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
+import BaseSelect from '@/components/common/BaseSelect.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import { useToast } from '@/composables/useToast'
 import { useFriendsStore } from '../stores/friends.store'
+import { getPresence } from '../utils/presence'
 import { fetchUserPublicNotes } from '@/modules/notes/api/notes.api'
 import PublicNoteCard from '@/modules/notes/components/PublicNoteCard.vue'
 import type { PublicNote } from '@/modules/notes/types/notes.types'
@@ -36,6 +38,8 @@ const saving = ref(false)
 const deleteOpen = ref(false)
 const publicNotes = ref<PublicNote[]>([])
 const publicNotesLoading = ref(false)
+const now = ref(Date.now())
+let presenceTimer: number | undefined
 
 const privacyLabel: Record<FriendPrivacy, string> = {
   all: '公开',
@@ -48,6 +52,14 @@ const closenessLabel: Record<FriendCloseness, string> = {
   close: '亲密',
   intimate: '至交',
 }
+const privacyOptions = (Object.keys(privacyLabel) as FriendPrivacy[]).map((value) => ({
+  value,
+  label: privacyLabel[value],
+}))
+const closenessOptions = (Object.keys(closenessLabel) as FriendCloseness[]).map((value) => ({
+  value,
+  label: closenessLabel[value],
+}))
 
 // 好友切换或首次加载时，用 store 数据初始化表单
 watch(
@@ -78,6 +90,10 @@ async function loadPublicNotes(uid: number): Promise<void> {
 onMounted(async () => {
   if (!friends.value.length || !friend.value) await store.init()
   if (friend.value) void loadPublicNotes(friend.value.userId)
+  presenceTimer = window.setInterval(() => { now.value = Date.now() }, 30000)
+})
+onBeforeUnmount(() => {
+  if (presenceTimer !== undefined) window.clearInterval(presenceTimer)
 })
 
 async function save(): Promise<void> {
@@ -103,6 +119,10 @@ async function save(): Promise<void> {
 function openChat(): void {
   const f = friend.value
   if (f) void router.push(`/chats/${f.userId}`)
+}
+
+function openSquare(): void {
+  void router.push('/notes/square')
 }
 
 async function onDelete(): Promise<void> {
@@ -131,60 +151,70 @@ async function onDelete(): Promise<void> {
         </button>
       </header>
 
-      <section class="profile-hero">
-        <UserAvatar :name="friend.note || friend.displayName" :url="friend.avatarUrl" :size="72" />
-        <h1 class="profile-hero__name">{{ friend.note || friend.displayName }}</h1>
-        <span v-if="friend.note && friend.note !== friend.displayName" class="profile-hero__origin">
-          昵称：{{ friend.displayName }}
-        </span>
-        <span class="profile-hero__username">@{{ friend.username }}</span>
-        <p v-if="friend.bio" class="profile-hero__bio">{{ friend.bio }}</p>
-      </section>
+      <div class="profile-layout">
+        <!-- 左列：笔友编辑各卡片 -->
+        <div class="profile-layout__left">
+          <section class="profile-hero">
+            <UserAvatar
+              :name="friend.note || friend.displayName"
+              :url="friend.avatarUrl"
+              :size="72"
+              :presence="getPresence(friend.lastActiveAt, now)"
+            />
+            <h1 class="profile-hero__name">{{ friend.note || friend.displayName }}</h1>
+            <span v-if="friend.note && friend.note !== friend.displayName" class="profile-hero__origin">
+              昵称：{{ friend.displayName }}
+            </span>
+            <span class="profile-hero__username">@{{ friend.username }}</span>
+            <p v-if="friend.bio" class="profile-hero__bio">{{ friend.bio }}</p>
+          </section>
 
-      <section class="profile-form">
-        <BaseInput v-model="note" label="备注" placeholder="备注" />
-        <BaseInput v-model="relationType" label="关系类别" placeholder="如：笔友" />
-        <label class="profile-form__field">
-          <span>隐私</span>
-          <select v-model="privacy" class="profile-form__control">
-            <option v-for="(label, value) in privacyLabel" :key="value" :value="value">{{ label }}</option>
-          </select>
-        </label>
-        <label class="profile-form__field">
-          <span>亲密程度</span>
-          <select v-model="closeness" class="profile-form__control">
-            <option v-for="(label, value) in closenessLabel" :key="value" :value="value">{{ label }}</option>
-          </select>
-        </label>
-        <div class="profile-form__actions">
-          <BaseButton variant="primary" :loading="saving" @click="save">保存</BaseButton>
+          <section class="profile-form">
+            <h2 class="profile-card__title">笔友设置</h2>
+            <BaseInput v-model="note" label="备注" placeholder="备注" />
+            <BaseInput v-model="relationType" label="关系类别" placeholder="如：笔友" />
+            <BaseSelect v-model="privacy" :options="privacyOptions" label="隐私" />
+            <BaseSelect v-model="closeness" :options="closenessOptions" label="亲密程度" />
+            <div class="profile-form__actions">
+              <BaseButton variant="primary" :loading="saving" @click="save">保存</BaseButton>
+            </div>
+          </section>
+
+          <section class="profile-ops">
+            <BaseButton variant="secondary" block @click="openChat">
+              <AppIcon name="message" :size="16" />
+              <span>发消息</span>
+            </BaseButton>
+            <BaseButton variant="ghost" block @click="deleteOpen = true">
+              <AppIcon name="trash" :size="16" />
+              <span>删除笔友</span>
+            </BaseButton>
+          </section>
         </div>
-      </section>
 
-      <section class="profile-ops">
-        <BaseButton variant="secondary" block @click="openChat">
-          <AppIcon name="message" :size="16" />
-          <span>发消息</span>
-        </BaseButton>
-        <BaseButton variant="ghost" block @click="deleteOpen = true">
-          <AppIcon name="trash" :size="16" />
-          <span>删除笔友</span>
-        </BaseButton>
-      </section>
-
-      <section class="profile-notes">
-        <h2 class="profile-notes__title">TA 的公开笔记</h2>
-        <div v-if="publicNotesLoading" class="profile-notes__loading">加载中…</div>
-        <p v-else-if="!publicNotes.length" class="profile-notes__empty">TA 还没有公开笔记</p>
-        <div v-else class="profile-notes__grid">
-          <PublicNoteCard
-            v-for="n in publicNotes"
-            :key="n.id"
-            :note="n"
-            :show-author="false"
-          />
+        <!-- 右列：公开笔记（与笔记广场同款卡片，点击查看/评论） -->
+        <div class="profile-layout__right">
+          <section class="profile-notes">
+            <div class="profile-notes__head">
+              <h2 class="profile-notes__title">TA 的公开笔记</h2>
+              <button type="button" class="profile-notes__square" @click="openSquare">
+                <span>笔记广场</span>
+                <AppIcon name="chevron-right" :size="14" />
+              </button>
+            </div>
+            <div v-if="publicNotesLoading" class="profile-notes__loading">加载中…</div>
+            <p v-else-if="!publicNotes.length" class="profile-notes__empty">TA 还没有公开笔记</p>
+            <div v-else class="profile-notes__grid">
+              <PublicNoteCard
+                v-for="n in publicNotes"
+                :key="n.id"
+                :note="n"
+                :show-author="false"
+              />
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
     </template>
 
     <ConfirmDialog :open="deleteOpen" title="删除笔友" message="删除后将移除这段笔友关系" confirm-text="删除" danger @confirm="onDelete"
@@ -197,18 +227,71 @@ async function onDelete(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  max-width: 560px;
-  margin: 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+.profile-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+.profile-layout__left,
+.profile-layout__right {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.profile-card__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 .profile-notes {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+.profile-notes__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
 }
 .profile-notes__title {
   margin: 0;
   font-size: 16px;
   color: var(--text-primary);
+}
+.profile-notes__square {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 6px 10px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+.profile-notes__square:hover {
+  color: var(--accent-primary);
+  border-color: var(--accent-primary);
 }
 .profile-notes__loading,
 .profile-notes__empty {
@@ -219,7 +302,7 @@ async function onDelete(): Promise<void> {
 }
 .profile-notes__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: var(--space-3);
 }
 
@@ -306,31 +389,6 @@ async function onDelete(): Promise<void> {
   box-shadow: var(--shadow-card);
 }
 
-.profile-form__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.profile-form__control {
-  width: 100%;
-  padding: 10px 14px;
-  font-size: 14px;
-  font-family: var(--font-body);
-  color: var(--text-primary);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  transition: border-color var(--duration-fast) var(--ease-standard);
-}
-
-.profile-form__control:focus {
-  outline: none;
-  border-color: var(--accent-primary);
-}
-
 .profile-form__actions {
   display: flex;
   justify-content: flex-end;
@@ -342,9 +400,18 @@ async function onDelete(): Promise<void> {
   gap: var(--space-2);
 }
 
+@media (max-width: 1180px) {
+  .profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 640px) {
-  .profile-form {
+  .profile-form,
+  .profile-notes {
     padding: var(--space-4);
+  }
+  .profile-notes__grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

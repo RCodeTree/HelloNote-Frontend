@@ -9,6 +9,7 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import { useToast } from '@/composables/useToast'
 import { useFriendsStore } from '../stores/friends.store'
+import { getPresence } from '../utils/presence'
 import type {
   Friend,
   FriendBrief,
@@ -60,7 +61,10 @@ let longPressTimer: ReturnType<typeof setTimeout> | null = null
 let longPressFired = false
 let pressStart = { x: 0, y: 0 }
 let friendsPollTimer: number | undefined
+let presenceTimer: number | undefined
 const FRIEND_POLL_MS = 8000
+// 驱动在线状态随时间自动从 在线 → 离开 → 离线 迁移
+const now = ref(Date.now())
 
 onMounted(() => {
   void store.init()
@@ -68,6 +72,7 @@ onMounted(() => {
   friendsPollTimer = window.setInterval(() => {
     if (friends.value.length) void store.loadFriends()
   }, FRIEND_POLL_MS)
+  presenceTimer = window.setInterval(() => { now.value = Date.now() }, 30000)
   document.addEventListener('pointerdown', onDocPointerDown)
   document.addEventListener('keydown', onDocKeydown)
 })
@@ -75,6 +80,7 @@ onBeforeUnmount(() => {
   if (searchTimer) clearTimeout(searchTimer)
   if (longPressTimer) clearTimeout(longPressTimer)
   if (friendsPollTimer !== undefined) window.clearInterval(friendsPollTimer)
+  if (presenceTimer !== undefined) window.clearInterval(presenceTimer)
   document.removeEventListener('pointerdown', onDocPointerDown)
   document.removeEventListener('keydown', onDocKeydown)
 })
@@ -302,7 +308,12 @@ async function menuTogglePin(): Promise<void> {
             @touchend="onTouchEnd"
           >
             <span class="list-item__avatar" title="查看笔友资料" @click.stop="openProfile(friend)">
-              <UserAvatar :name="friend.displayName" :url="friend.avatarUrl" :size="42" />
+              <UserAvatar
+                :name="friend.displayName"
+                :url="friend.avatarUrl"
+                :size="42"
+                :presence="getPresence(friend.lastActiveAt, now)"
+              />
               <span v-if="friend.unreadCount > 0" class="list-item__dot">{{ friend.unreadCount }}</span>
             </span>
             <span class="list-item__body">

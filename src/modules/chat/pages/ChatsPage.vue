@@ -10,6 +10,7 @@ import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/modules/auth/stores/auth.store'
 import { useNotificationsStore } from '@/modules/notifications/stores/notifications.store'
 import { useFriendsStore } from '@/modules/friends/stores/friends.store'
+import { getPresence, presenceLabel } from '@/modules/friends/utils/presence'
 import { useChatStore } from '../stores/chat.store'
 import type { Conversation } from '../types/chat.types'
 
@@ -28,7 +29,11 @@ const draft = ref('')
 const messageListEl = ref<HTMLElement | null>(null)
 const inputEl = ref<HTMLTextAreaElement | null>(null)
 let pollTimer: number | undefined
+let presenceTimer: number | undefined
+let friendsPollTimer: number | undefined
 const MSG_POLL_MS = 4000
+// 响应式时间戳：驱动在线状态随时间自动迁移
+const now = ref(Date.now())
 
 // 输入框高度自适应：默认与发送按钮等高，内容换行时增高（上限由 CSS 控制）
 function autoResize(): void {
@@ -51,6 +56,10 @@ const peerFriend = computed(() =>
 )
 const peerName = computed(() => peerFriend.value?.note || activeConv.value?.peer.displayName || '笔友')
 const peerAvatar = computed(() => peerFriend.value?.avatarUrl ?? activeConv.value?.peer.avatarUrl ?? null)
+// 对方在线状态：优先用笔友列表的最新活跃时间，回退会话中的 peer 数据
+const peerPresence = computed(() =>
+  getPresence(peerFriend.value?.lastActiveAt ?? activeConv.value?.peer.lastActiveAt, now.value),
+)
 
 const TIME_GROUP_MS = 5 * 60 * 1000
 
@@ -103,10 +112,15 @@ onMounted(async () => {
   pollTimer = window.setInterval(() => {
     if (activeId.value !== null) void store.loadMessages(activeId.value)
   }, MSG_POLL_MS)
+  // 笔友在线状态：定期拉取最新活跃时间 + 本地时间驱动状态迁移
+  friendsPollTimer = window.setInterval(() => { void friendsStore.loadFriends() }, 15000)
+  presenceTimer = window.setInterval(() => { now.value = Date.now() }, 30000)
 })
 
 onBeforeUnmount(() => {
   if (pollTimer !== undefined) window.clearInterval(pollTimer)
+  if (friendsPollTimer !== undefined) window.clearInterval(friendsPollTimer)
+  if (presenceTimer !== undefined) window.clearInterval(presenceTimer)
   store.setActiveConversation(null)
 })
 
@@ -188,8 +202,12 @@ async function submit(): Promise<void> {
             :name="peerName"
             :url="peerAvatar"
             :size="34"
+            :presence="peerPresence"
             :title="peerName"
           />
+          <span class="chat-window__peer-status" :class="`is-${peerPresence}`">
+            {{ presenceLabel[peerPresence] }}
+          </span>
         </button>
       </header>
 
@@ -207,6 +225,7 @@ async function submit(): Promise<void> {
                 :name="myId !== null && msg.senderId === myId ? (me?.displayName || '我') : peerName"
                 :url="myId !== null && msg.senderId === myId ? (me?.avatarUrl ?? null) : peerAvatar"
                 :size="34"
+                :presence="myId !== null && msg.senderId === myId ? undefined : peerPresence"
               />
               <div class="msg__main">
                 <span class="msg__name">
@@ -287,6 +306,7 @@ async function submit(): Promise<void> {
 .chat-window__peer {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-2);
   justify-content: center;
   padding: 0;
   border: none;
@@ -294,6 +314,16 @@ async function submit(): Promise<void> {
   background: transparent;
   cursor: pointer;
   transition: opacity var(--duration-fast) var(--ease-standard);
+}
+.chat-window__peer-status {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.chat-window__peer-status.is-online {
+  color: #4ade80;
+}
+.chat-window__peer-status.is-away {
+  color: #fbbf24;
 }
 .chat-window__peer:hover {
   opacity: 0.8;

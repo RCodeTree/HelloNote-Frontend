@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
+import BaseSelect from '@/components/common/BaseSelect.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import PublicNoteCard from '../components/PublicNoteCard.vue'
 import { fetchPublicNotes, fetchTags } from '../api/notes.api'
@@ -109,12 +110,10 @@ onBeforeUnmount(cleanup)
 
     <section class="square__filters">
       <BaseInput v-model="search" placeholder="搜索标题或内容" class="square__search" />
-      <label class="square__sort">
+      <div class="square__sort">
         <span>排序</span>
-        <select v-model="sort">
-          <option v-for="o in sortOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-        </select>
-      </label>
+        <BaseSelect v-model="sort" :options="sortOptions" class="square__sort-select" />
+      </div>
     </section>
     <div class="square__chips">
       <button type="button" class="chip" :class="{ 'is-active': activeTag === null }" @click="selectTag(null)">
@@ -186,14 +185,14 @@ onBeforeUnmount(cleanup)
 </template>
 
 <style scoped>
-.square { display: flex; flex-direction: column; gap: var(--space-5); max-width: 1100px; margin: 0 auto; }
+.square { display: flex; flex-direction: column; gap: var(--space-5); width: 100%; min-width: 0; }
 .square__head { display: flex; align-items: center; justify-content: space-between; }
 .square__title { margin: 0; font-size: 24px; color: var(--text-primary); }
 .square__sub { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
-.square__filters { display: flex; gap: var(--space-3); align-items: flex-end; flex-wrap: wrap; }
+.square__filters { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .square__search { flex: 1; min-width: 220px; }
 .square__sort { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--text-secondary); }
-.square__sort select { padding: 8px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-card); color: var(--text-primary); }
+.square__sort-select { width: 104px; }
 .square__chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .chip { padding: 5px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-full); background: var(--bg-card); color: var(--text-secondary); font-size: 12px; cursor: pointer; }
 .chip.is-active { border-color: var(--accent-primary); color: var(--accent-primary); background: color-mix(in srgb, var(--accent-primary) 10%, transparent); }
@@ -208,10 +207,10 @@ onBeforeUnmount(cleanup)
 .square__dots { display: flex; justify-content: center; gap: 6px; margin-top: var(--space-3); }
 .square__dots button { width: 7px; height: 7px; padding: 0; border: none; border-radius: 50%; background: var(--border-default); cursor: pointer; }
 .square__dots button.is-active { background: var(--accent-primary); }
-.square__list-title { margin: 0; font-size: 16px; color: var(--text-primary); }
+.square__list-title { margin: 0 0 var(--space-3); font-size: 16px; color: var(--text-primary); }
 .square__loading { padding: var(--space-6); text-align: center; color: var(--text-muted); }
 .square__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-3); }
-.square__more { display: flex; justify-content: center; }
+.square__more { display: flex; justify-content: center; margin-top: var(--space-4); }
 .square__more button { padding: 8px 18px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-card); color: var(--text-secondary); cursor: pointer; }
 .slide-enter-active, .slide-leave-active { transition: opacity 240ms var(--ease-standard), transform 240ms var(--ease-standard); }
 .slide-enter-from { opacity: 0; transform: translateX(16px); }
