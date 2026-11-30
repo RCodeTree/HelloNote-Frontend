@@ -366,18 +366,44 @@ async function onSubmit(): Promise<void> {
 
 <style scoped>
 .login-page {
+  /* 盒模型统一为 border-box：min-height 与 padding 并存时不会溢出，
+     否则页面永远多出一条竖向滚动条；卡片宽度也不再被内边距额外撑宽。 */
+  box-sizing: border-box;
+
+  /* 尺寸基准：随视口连续变化，书本与表单在任意设备上比例协调。
+     --book-w 同时驱动封面排版字号；--sheet-w 按剩余空间收缩，
+     保证「书本 + 表单」整组永远落在可视区内。 */
+  --gutter: clamp(16px, 4vw, 48px);
+  --book-w: clamp(248px, min(72vw, 78dvh), 400px);
+  --book-h: clamp(340px, 60dvh, 600px);
+  --stage-gap: clamp(18px, 3vw, 52px);
+  --sheet-w: min(
+    clamp(292px, 28vw, 400px),
+    calc(100vw - var(--book-w) - var(--stage-gap) - 2 * var(--gutter) - 4px)
+  );
+
   position: relative;
   width: 100%;
   min-height: 100dvh;
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: clamp(var(--space-6), 4vw, var(--space-12));
+  /* 垂直居中交给 .book-stage 的 auto 外边距完成：
+     内容高于视口时外边距归零，从顶部开始排，页面可正常滚动，不会裁掉顶部。 */
+  align-items: flex-start;
+  padding: var(--gutter);
   overflow-x: hidden;
   background:
     radial-gradient(circle at 18% 16%, color-mix(in srgb, var(--accent-primary) 12%, transparent), transparent 30%),
     radial-gradient(circle at 84% 82%, color-mix(in srgb, var(--accent-olive) 10%, transparent), transparent 34%),
     var(--bg-primary);
+}
+
+/* 登录页内所有元素统一 border-box：卡片、书本、表单的宽高计算才与
+   --book-w / --sheet-w 的设计值一致（否则内边距会额外撑宽卡片）。 */
+.login-page :deep(*),
+.login-page :deep(*::before),
+.login-page :deep(*::after) {
+  box-sizing: border-box;
 }
 
 .login-page__grain {
@@ -398,8 +424,10 @@ async function onSubmit(): Promise<void> {
 .book-stage {
   position: relative;
   z-index: 1;
-  width: min(100%, 860px);
-  min-height: min(620px, calc(100dvh - 48px));
+  width: 100%;
+  /* auto 外边距：内容比视口高时从顶部开始排（可滚动），
+     比视口矮时在剩余空间里垂直居中——与 BlankLayout 的居中策略一致。 */
+  margin: auto;
   display: grid;
   place-items: center;
   perspective: 1600px;
@@ -407,14 +435,16 @@ async function onSubmit(): Promise<void> {
 
 .book {
   position: relative;
-  width: min(100%, 340px);
-  height: clamp(420px, 68dvh, 520px);
+  width: var(--book-w);
+  height: var(--book-h);
   transform-style: preserve-3d;
   transition: transform 760ms var(--ease-emphasized);
 }
 
+/* 展开后把「书本 + 表单」整组左移半个组宽，使这一组正好居中于视口，
+   既不会把表单推到右侧被裁切，书本也不会偏出画面。 */
 .book-stage.is-open .book {
-  transform: translateX(-22px);
+  transform: translateX(calc((var(--stage-gap) + var(--sheet-w)) / -2));
 }
 
 .book__shadow {
@@ -433,7 +463,7 @@ async function onSubmit(): Promise<void> {
 
 .book-stage.is-open .book__shadow {
   opacity: 0.5;
-  transform: translateZ(-40px) translateX(-28px) scaleX(1.35);
+  transform: translateZ(-40px) translateX(calc(var(--stage-gap) * -0.5)) scaleX(1.35);
 }
 
 .book__stack {
@@ -528,7 +558,7 @@ async function onSubmit(): Promise<void> {
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: clamp(var(--space-4), calc(var(--book-w) * 0.06), var(--space-8));
   border: 1px solid color-mix(in srgb, var(--accent-primary) 42%, transparent);
   border-radius: 5px 12px 12px 5px;
   text-align: center;
@@ -550,39 +580,40 @@ async function onSubmit(): Promise<void> {
   color: var(--text-primary);
 }
 
+/* 封面排版随书本宽度联动：小屏自动收紧，大屏自然放大 */
 .book__cover-inner :deep(.app-logo__mark) {
-  width: 46px;
-  height: 46px;
+  width: clamp(38px, calc(var(--book-w) * 0.145), 58px);
+  height: clamp(38px, calc(var(--book-w) * 0.145), 58px);
 }
 
 .book__cover-inner :deep(.app-logo__text) {
-  font-size: 25px;
+  font-size: clamp(20px, calc(var(--book-w) * 0.072), 29px);
   letter-spacing: 0.01em;
 }
 
 .book__eyebrow {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: clamp(9px, calc(var(--book-w) * 0.032), 11px);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--accent-primary) 86%, var(--text-muted));
 }
 
 .book__divider {
-  width: 46px;
+  width: clamp(38px, calc(var(--book-w) * 0.14), 58px);
   height: 1px;
   background: color-mix(in srgb, var(--accent-primary) 70%, transparent);
 }
 
 .book__title {
   font-family: var(--font-display);
-  font-size: clamp(21px, 3vw, 25px);
+  font-size: clamp(19px, calc(var(--book-w) * 0.076), 28px);
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .book__hint {
-  font-size: 12px;
+  font-size: clamp(11px, calc(var(--book-w) * 0.042), 13px);
   color: var(--text-muted);
 }
 
@@ -620,11 +651,14 @@ async function onSubmit(): Promise<void> {
 .auth-sheet {
   position: absolute;
   z-index: 10;
-  top: 0;
-  left: calc(100% + 16px);
-  width: 360px;
-  max-width: calc(100vw - 32px);
-  max-height: 100%;
+  top: 50%;
+  left: calc(100% + var(--stage-gap));
+  /* 独立 translate 属性：只负责垂直居中，
+     与 Transition 使用的 transform（翻转入场）互不覆盖。 */
+  translate: 0 -50%;
+  width: var(--sheet-w);
+  max-width: calc(100vw - 2 * var(--gutter));
+  max-height: calc(100dvh - 2 * var(--gutter));
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -680,7 +714,7 @@ async function onSubmit(): Promise<void> {
 .auth-sheet__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(21px, 3vw, 25px);
+  font-size: clamp(19px, calc(var(--sheet-w) * 0.065), 26px);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -920,28 +954,33 @@ async function onSubmit(): Promise<void> {
 }
 
 @media (max-width: 900px) {
+  /* 小屏：书本与表单改为上下排布（表单回到常规文档流），
+     整列由 .book-stage 的 auto 外边距居中；尺寸基准在断点内重新定义，
+     保证手机 / 平板上的书本与卡片比例协调。 */
   .login-page {
-    align-items: flex-start;
-    padding: var(--space-4);
+    --gutter: var(--space-4);
+    --book-w: clamp(248px, min(78vw, 60dvh), 400px);
+    --book-h: clamp(300px, 56dvh, 460px);
+    --sheet-w: var(--book-w);
+    padding: var(--gutter);
   }
 
   .book-stage {
     width: 100%;
-    min-height: 0;
-    place-items: start center;
   }
 
-  .book-stage.is-open {
-    min-height: calc(100dvh - 32px);
-  }
-
+  /* 小屏：书本在原地翻成表单——封面翻开淡出，表单卡片接管书本的位置。
+     卡片高度随内容增长（超出视口时卡片内部滚动），
+     书本容器随之等高，因此闭合与展开两种状态都保持居中。 */
   .book {
-    width: min(100%, 360px);
-    height: clamp(420px, 62dvh, 540px);
+    width: var(--book-w);
+    height: var(--book-h);
     transform: none;
   }
 
   .book-stage.is-open .book {
+    height: auto;
+    min-height: var(--book-h);
     transform: none;
   }
 
@@ -956,7 +995,7 @@ async function onSubmit(): Promise<void> {
     pointer-events: none;
   }
 
-  /* 小屏：书本在原地翻成表单，顶部留一条可点击的书页边缘作为关闭入口。
+  /* 小屏关闭入口：顶部一条可点击的书页边缘。
      不用文字提示，避免与表单标题重叠；改为与评论面板一致的拖拽条作为视觉提示。 */
   .book__close-hit {
     inset: 0 0 auto;
@@ -980,23 +1019,33 @@ async function onSubmit(): Promise<void> {
     pointer-events: none;
   }
 
+  /* 表单回到常规文档流：随内容撑高，页面整体可滚动，不再贴顶或溢出 */
   .auth-sheet {
-    left: 0;
+    position: relative;
+    top: auto;
+    left: auto;
+    translate: none;
     width: 100%;
     max-width: 100%;
-    max-height: calc(100dvh - 32px);
+    max-height: calc(100dvh - 2 * var(--gutter));
+    transform-origin: center;
   }
 
   .sheet-enter-from {
     transform: translateY(18px) scale(0.98);
   }
+
+  /* 展开态阴影跟随卡片宽度，不再按桌面整组宽度拉伸 */
+  .book-stage.is-open .book__shadow {
+    left: 6%;
+    right: 4%;
+    width: auto;
+    transform: translateZ(-40px);
+  }
 }
 
 @media (max-width: 560px) {
-  .book {
-    width: min(100%, 340px);
-  }
-
+  /* 书本宽度与封面排版已由 --book-w 统一驱动，这里只做密度上的微调 */
   .auth-sheet {
     padding: var(--space-5);
     gap: var(--space-4);
@@ -1013,16 +1062,6 @@ async function onSubmit(): Promise<void> {
 
   .book__cover-inner {
     inset: 12px;
-    padding: var(--space-4);
-  }
-
-  .book__cover-inner :deep(.app-logo__mark) {
-    width: 40px;
-    height: 40px;
-  }
-
-  .book__cover-inner :deep(.app-logo__text) {
-    font-size: 22px;
   }
 }
 
