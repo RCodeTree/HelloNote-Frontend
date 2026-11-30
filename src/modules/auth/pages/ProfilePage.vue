@@ -525,8 +525,11 @@ onBeforeUnmount(() => {
   width: 6px;
 }
 .notes__list::-webkit-scrollbar-thumb {
-  background: var(--border-default);
+  background: transparent;
   border-radius: var(--radius-full);
+}
+.notes__list:hover::-webkit-scrollbar-thumb {
+  background: var(--border-default);
 }
 .notes__item {
   display: flex;

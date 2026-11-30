@@ -65,9 +65,12 @@
   opacity: 0;
 }
 
-/* 滚动条主题适配 */
+/* 滚动条：默认隐藏，仅悬停在滚动区域时显现 */
 * {
   scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+*:hover {
   scrollbar-color: var(--border-default) transparent;
 }
 *::-webkit-scrollbar {
@@ -75,10 +78,13 @@
   height: 10px;
 }
 *::-webkit-scrollbar-thumb {
-  background: var(--border-default);
+  background: transparent;
   border-radius: var(--radius-full);
   border: 2px solid transparent;
   background-clip: content-box;
+}
+*:hover::-webkit-scrollbar-thumb {
+  background: var(--border-default);
 }
 *::-webkit-scrollbar-track {
   background: transparent;

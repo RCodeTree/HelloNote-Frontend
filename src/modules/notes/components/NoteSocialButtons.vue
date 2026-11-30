@@ -131,17 +131,15 @@ onBeforeUnmount(() => {
     </button>
 
     <!-- 评论面板：桌面端浮层，小屏从屏幕底部升起 -->
-    <Teleport to="body">
-      <Transition name="comment-backdrop">
-        <div v-if="commentsOpen" class="social__backdrop" @click="close" />
-      </Transition>
-      <Transition name="comment-pop">
-        <div v-if="commentsOpen" class="social__pop social__pop--comments" @click.stop>
-          <div class="social__sheet-handle" aria-hidden="true" />
-          <NoteComments :note-id="noteId" />
-        </div>
-      </Transition>
-    </Teleport>
+    <Transition name="comment-backdrop">
+      <div v-if="commentsOpen" class="social__backdrop" @click="close" />
+    </Transition>
+    <Transition name="comment-pop">
+      <div v-if="commentsOpen" class="social__pop social__pop--comments" @click.stop>
+        <div class="social__sheet-handle" aria-hidden="true" />
+        <NoteComments :note-id="noteId" />
+      </div>
+    </Transition>
 
     <p v-if="error && commentsOpen" class="social__error">{{ error }}</p>
   </div>
@@ -278,7 +276,7 @@ onBeforeUnmount(() => {
 /* 悬浮框内评论区的内边距微调：列表可滚动 */
 .social__pop--comments :deep(.comments) {
   padding: var(--space-4);
-  overflow-y: auto;
+  overflow: hidden;
   flex: 1;
   min-height: 0;
 }

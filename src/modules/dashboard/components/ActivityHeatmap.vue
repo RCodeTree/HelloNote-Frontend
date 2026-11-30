@@ -229,8 +229,11 @@ watch(
   height: 6px;
 }
 .heatmap__scroll::-webkit-scrollbar-thumb {
-  background: var(--border-default);
+  background: transparent;
   border-radius: var(--radius-full);
+}
+.heatmap__scroll:hover::-webkit-scrollbar-thumb {
+  background: var(--border-default);
 }
 .heatmap__inner {
   --hm-cell: 13px;

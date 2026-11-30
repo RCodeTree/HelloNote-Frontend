@@ -160,6 +160,9 @@ async function onDelete(id: number): Promise<void> {
 <style scoped>
 .comments {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 .comments__loading {
   padding: var(--space-6) 0;
@@ -171,8 +174,11 @@ async function onDelete(id: number): Promise<void> {
   flex-direction: column;
   gap: var(--space-4);
   list-style: none;
-  margin: 0 0 var(--space-6);
+  margin: 0 0 var(--space-4);
   padding: 0;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
 }
 .comments__item {
   display: flex;
@@ -238,6 +244,7 @@ async function onDelete(id: number): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  flex-shrink: 0;
 }
 .comments__replybar {
   display: flex;

@@ -70,7 +70,10 @@ defineProps<{
   width: 6px;
 }
 .panel__list.is-scroll::-webkit-scrollbar-thumb {
-  background: var(--border-default);
+  background: transparent;
   border-radius: var(--radius-full);
+}
+.panel__list.is-scroll:hover::-webkit-scrollbar-thumb {
+  background: var(--border-default);
 }
 </style>
