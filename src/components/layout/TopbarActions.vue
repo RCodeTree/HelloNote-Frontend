@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import AppIcon, { type IconName } from '@/components/common/AppIcon.vue'
@@ -7,15 +7,25 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import { useNotificationsStore } from '@/modules/notifications/stores/notifications.store'
+import { useAuthStore } from '@/modules/auth'
 import { useFriendsStore } from '@/modules/friends/stores/friends.store'
+import { useAppStore } from '@/stores/app.store'
+import SidebarUser from '@/components/layout/SidebarUser.vue'
 import type { Notification, NotificationType } from '@/modules/notifications/types/notifications.types'
 
 const route = useRoute()
 const router = useRouter()
 const store = useNotificationsStore()
+const auth = useAuthStore()
 const friendsStore = useFriendsStore()
+const app = useAppStore()
 const { notifications, unreadCount, loading } = storeToRefs(store)
+const { ready: authReady, isAuthenticated } = storeToRefs(auth)
+const { isMobile } = storeToRefs(app)
 const acceptingId = ref<number | null>(null)
+
+// 铃铛只在认证恢复完成且确实已登录时出现，避免初始化阶段请求受保护接口。
+const canUseNotifications = computed(() => authReady.value && isAuthenticated.value)
 
 // 铃铛仅首页显示
 const isHome = computed(() => route.name === 'home')
@@ -65,7 +75,7 @@ function formatTime(value: string): string {
 
 function toggle(): void {
   open.value = !open.value
-  if (open.value) void store.load()
+  if (open.value && canUseNotifications.value) void store.load()
 }
 
 function openDetail(n: Notification): void {
@@ -139,8 +149,15 @@ function onKeydown(e: KeyboardEvent): void {
 onMounted(() => {
   document.addEventListener('click', onDocClick)
   document.addEventListener('keydown', onKeydown)
-  void store.refreshCount()
 })
+watch(
+  canUseNotifications,
+  (allowed) => {
+    if (allowed) void store.refreshCount()
+    else store.reset()
+  },
+  { immediate: true },
+)
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocClick)
   document.removeEventListener('keydown', onKeydown)
@@ -148,10 +165,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="isHome" ref="rootEl" class="topbar-actions">
-    <button
-      type="button"
-      class="notify-bell"
+  <div ref="rootEl" class="topbar-actions">
+    <template v-if="isHome && canUseNotifications">
+      <button
+        type="button"
+        class="notify-bell"
       :class="{ 'is-active': open }"
       :title="unreadCount > 0 ? `${unreadCount} 条未读通知` : '通知'"
       :aria-expanded="open"
@@ -205,7 +223,12 @@ onBeforeUnmount(() => {
           </ul>
         </div>
       </div>
-    </Transition>
+      </Transition>
+    </template>
+
+    <div v-if="isMobile" class="topbar-actions__user" @click.stop="open = false">
+      <SidebarUser placement="topbar" />
+    </div>
   </div>
 
   <!-- 通知详情模态框 -->
@@ -286,6 +309,10 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+.topbar-actions__user {
+  display: flex;
+  align-items: center;
 }
 .notify-bell {
   position: relative;

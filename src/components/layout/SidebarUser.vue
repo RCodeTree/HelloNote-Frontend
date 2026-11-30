@@ -9,6 +9,10 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 import AppIcon, { type IconName } from '@/components/common/AppIcon.vue'
 import { useAppStore } from '@/stores/app.store'
 
+const props = withDefaults(defineProps<{ placement?: 'sidebar' | 'topbar' }>(), {
+  placement: 'sidebar',
+})
+
 const auth = useAuthStore()
 const app = useAppStore()
 const router = useRouter()
@@ -16,6 +20,9 @@ const { themeStore, options, setMode } = useTheme()
 
 const { user, isAuthenticated } = storeToRefs(auth)
 const { sidebarCollapsed, isMobile } = storeToRefs(app)
+
+const isTopbar = computed(() => props.placement === 'topbar')
+const compact = computed(() => isTopbar.value || (sidebarCollapsed.value && !isMobile.value))
 
 // 激活项索引：驱动分段控件里的滑动指示器（0=浅色 1=深色 2=系统）
 const activeThemeIndex = computed(() => {
@@ -41,19 +48,26 @@ async function handleLogout(): Promise<void> {
 </script>
 
 <template>
-  <div class="sidebar-user" :class="{ 'is-collapsed': sidebarCollapsed && !isMobile }">
+  <div
+    class="sidebar-user"
+    :class="{ 'is-collapsed': compact, 'sidebar-user--topbar': isTopbar }"
+  >
     <!-- 已登录：头像 + 昵称，Headless UI Menu 弹出菜单（焦点管理 / 键盘导航 / 点击外部关闭） -->
     <Menu v-if="isAuthenticated" v-slot="{ open }" as="div" class="sidebar-user__inner">
       <MenuButton class="sidebar-user__trigger">
-        <UserAvatar :name="user?.displayName || user?.username || '?'" :url="user?.avatarUrl" :size="34" />
-        <span v-if="!(sidebarCollapsed && !isMobile)" class="sidebar-user__info">
+        <UserAvatar
+          :name="user?.displayName || user?.username || '?'"
+          :url="user?.avatarUrl"
+          :size="isTopbar ? 30 : 34"
+        />
+        <span v-if="!compact" class="sidebar-user__info">
           <span class="sidebar-user__name">{{ user?.displayName }}</span>
           <span class="sidebar-user__sub">@{{ user?.username }}</span>
         </span>
         <AppIcon
-          v-if="!(sidebarCollapsed && !isMobile)"
+          v-if="!compact || isTopbar"
           name="chevron-down"
-          :size="14"
+          :size="isTopbar ? 12 : 14"
           class="sidebar-user__chevron"
           :class="{ 'is-open': open }"
         />
@@ -106,8 +120,8 @@ async function handleLogout(): Promise<void> {
       class="sidebar-user__trigger sidebar-user__trigger--link"
       @click="app.closeMobile"
     >
-      <UserAvatar name="?" :size="34" />
-      <span v-if="!(sidebarCollapsed && !isMobile)" class="sidebar-user__info">
+      <UserAvatar name="?" :size="isTopbar ? 30 : 34" />
+      <span v-if="!compact" class="sidebar-user__info">
         <span class="sidebar-user__name">登录 / 注册</span>
       </span>
     </RouterLink>
@@ -144,6 +158,33 @@ async function handleLogout(): Promise<void> {
 .is-collapsed .sidebar-user__trigger {
   justify-content: center;
   padding: 8px;
+}
+.sidebar-user--topbar {
+  padding-top: 0;
+  border-top: none;
+}
+.sidebar-user--topbar .sidebar-user__inner {
+  width: auto;
+}
+.sidebar-user--topbar .sidebar-user__trigger,
+.sidebar-user--topbar.is-collapsed .sidebar-user__trigger {
+  width: auto;
+  min-height: 36px;
+  gap: 6px;
+  padding: 3px 6px 3px 3px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+}
+.sidebar-user--topbar .sidebar-user__trigger:hover {
+  background: var(--bg-secondary);
+}
+.sidebar-user--topbar .sidebar-user__menu {
+  left: auto;
+  right: 0;
+  top: calc(100% + 8px);
+  bottom: auto;
+  width: 220px;
 }
 .sidebar-user__info {
   display: flex;

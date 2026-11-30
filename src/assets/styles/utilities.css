@@ -54,8 +54,7 @@
   transform: translateY(-6px);
 }
 
-/* 通用淡入淡出过渡（遮罩/背景层）：供任意组件 <Transition name="fade"> 复用，
-   此前仅 ProfileDialog 体内定义，AppSidebar 的移动端遮罩因缺失该类而瞬现瞬隐 */
+/* 通用淡入淡出过渡（遮罩/背景层）：供任意组件 <Transition name="fade"> 复用 */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity var(--duration-normal) var(--ease-standard);
@@ -63,6 +62,44 @@
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+/* 数据模块错误态：首页/面板/个人中心共用，避免各页重复一套样式 */
+.ui-module-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border-default));
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.ui-module-error button {
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ui-module-error button:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+@media (max-width: 640px) {
+  .base-button--sm,
+  .base-button--md {
+    min-height: 44px;
+  }
 }
 
 /* 滚动条：默认隐藏，仅悬停在滚动区域时显现 */
@@ -93,7 +130,7 @@
 /* 文本选区 */
 ::selection {
   background: var(--accent-primary);
-  color: #fff;
+  color: var(--accent-contrast, #fff);
 }
 
 /* 主题切换时仅对界面元素做轻微过渡，避免大型编辑器/图片无差别过渡 */

@@ -96,8 +96,15 @@ const dateLabel = computed(() => {
   font-size: 12px;
   color: var(--text-secondary);
 }
+.public-card__author > span:not(.public-card__date) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .public-card__date {
   margin-left: auto;
+  flex-shrink: 0;
   color: var(--text-muted);
 }
 .public-card__top {

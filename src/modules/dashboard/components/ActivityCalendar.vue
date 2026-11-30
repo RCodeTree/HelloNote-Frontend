@@ -526,6 +526,8 @@ onBeforeUnmount(() => {
   z-index: 30;
   width: 272px;
   max-width: calc(100vw - 48px);
+  max-height: min(360px, calc(100dvh - 120px));
+  overflow-y: auto;
   padding: var(--space-4);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-default);

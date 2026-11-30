@@ -184,8 +184,15 @@ function formatDate(value: string): string {
   font-size: 13px;
   color: var(--text-secondary);
 }
+.public-detail__author > span:not(:last-child) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .public-detail__author time {
   margin-left: auto;
+  flex-shrink: 0;
   color: var(--text-muted);
 }
 .public-detail__tags {

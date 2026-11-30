@@ -4,13 +4,13 @@ import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useAuthStore } from '@/modules/auth'
 import { useDashboardStore } from '@/modules/dashboard/stores/dashboard.store'
-import type { IconName } from '@/components/common/AppIcon.vue'
+import { DASHBOARD_STAT_CARDS } from '@/modules/dashboard/stats.config'
 import AppIcon from '@/components/common/AppIcon.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
-import BaseTag from '@/components/common/BaseTag.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import StatCard from '@/modules/dashboard/components/StatCard.vue'
+import NoteCardItem from '@/modules/dashboard/components/NoteCardItem.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -58,19 +58,12 @@ watch(
 
 const avatarUrl = computed(() => previewUrl.value ?? auth.user?.avatarUrl ?? null)
 
-interface StatItem {
-  label: string
-  value: number
-  icon: IconName
-  hint: string
-}
-
-const statItems = computed<StatItem[]>(() => [
-  { label: '笔记总数', value: stats.value?.totalNotes ?? 0, icon: 'note', hint: '篇' },
-  { label: '置顶笔记', value: stats.value?.pinnedNotes ?? 0, icon: 'pin', hint: '篇' },
-  { label: '标签数量', value: stats.value?.totalTags ?? 0, icon: 'tag', hint: '个' },
-  { label: '累计字数', value: stats.value?.wordsWritten ?? 0, icon: 'sparkles', hint: '字' },
-])
+const statItems = computed(() =>
+  DASHBOARD_STAT_CARDS.map((card) => ({
+    ...card,
+    value: stats.value ? card.getValue(stats.value) : 0,
+  })),
+)
 
 function goBack(): void {
   if (window.history.state?.back) router.back()
@@ -115,16 +108,6 @@ async function onSave(): Promise<void> {
   }
   nameError.value = null
   await auth.updateProfile({ displayName, bio: form.bio })
-}
-
-function openNote(id: number): void {
-  void router.push(`/notes/${id}/edit`)
-}
-
-function formatUpdated(value: string): string {
-  const d = new Date(value)
-  if (isNaN(d.getTime())) return value
-  return d.toLocaleDateString('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 onMounted(() => {
@@ -239,7 +222,7 @@ onBeforeUnmount(() => {
           <div class="summary__stats">
             <StatCard
               v-for="s in statItems"
-              :key="s.label"
+              :key="s.key"
               :label="s.label"
               :icon="s.icon"
               :value="s.value"
@@ -251,35 +234,12 @@ onBeforeUnmount(() => {
         <section class="panel notes">
           <header class="notes__head">
             <h2 class="panel__title">我的笔记</h2>
-            <span class="notes__count font-mono">{{ recentNotes.length }}</span>
+            <span class="notes__count font-mono">{{ stats?.totalNotes ?? recentNotes.length }}</span>
           </header>
 
           <div v-if="dashboardLoading && !recentNotes.length" class="notes__placeholder">加载中…</div>
           <div v-else-if="recentNotes.length" class="notes__list">
-            <article
-              v-for="note in recentNotes"
-              :key="note.id"
-              class="notes__item"
-              role="button"
-              tabindex="0"
-              @click="openNote(note.id)"
-              @keydown.enter="openNote(note.id)"
-            >
-              <div class="notes__item-top">
-                <h3 class="notes__item-title">{{ note.title }}</h3>
-                <span class="notes__item-date font-mono">{{ formatUpdated(note.updatedAt) }}</span>
-              </div>
-              <p class="notes__item-excerpt">{{ note.excerpt }}</p>
-              <div v-if="note.tags.length" class="notes__item-tags">
-                <BaseTag
-                  v-for="tag in note.tags"
-                  :key="tag.id"
-                  :label="tag.name"
-                  :color="tag.color"
-                  size="sm"
-                />
-              </div>
-            </article>
+            <NoteCardItem v-for="note in recentNotes" :key="note.id" :note="note" />
           </div>
           <p v-else class="notes__placeholder">暂无笔记</p>
         </section>
@@ -530,58 +490,6 @@ onBeforeUnmount(() => {
 }
 .notes__list:hover::-webkit-scrollbar-thumb {
   background: var(--border-default);
-}
-.notes__item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--bg-secondary);
-  cursor: pointer;
-  transition:
-    border-color var(--duration-fast) var(--ease-standard),
-    transform var(--duration-fast) var(--ease-standard);
-}
-.notes__item:hover {
-  border-color: var(--accent-primary);
-  transform: translateY(-1px);
-}
-.notes__item:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 2px;
-}
-.notes__item-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.notes__item-title {
-  font-size: 15px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.notes__item-date {
-  font-size: 12px;
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-.notes__item-excerpt {
-  font-size: 13px;
-  color: var(--text-muted);
-  line-height: 1.6;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.notes__item-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 .notes__placeholder {
   font-size: 13px;

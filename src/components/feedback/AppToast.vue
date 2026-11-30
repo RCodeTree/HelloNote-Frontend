@@ -208,6 +208,12 @@ function onToastClick(toast: ToastItem): void {
     transform: translateY(0) scale(1);
   }
 }
+@media (max-width: 767px) {
+  .toast-host {
+    top: 64px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .toast-enter-active {
     animation: none;

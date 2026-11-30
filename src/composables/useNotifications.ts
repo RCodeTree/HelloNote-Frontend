@@ -117,8 +117,11 @@ export function useNotifications(): void {
   const { friends } = storeToRefs(friendsStore)
 
   async function poll(): Promise<void> {
+    // 认证恢复完成前，isAuthenticated 仍可能由本地 token 推断为 true。
+    // 必须等待 auth.ready，避免过期 token 在初始化阶段触发 401。
+    if (!auth.ready || !auth.isAuthenticated) return
     const token = localStorage.getItem(TOKEN_KEY)
-    if (!token || !auth.isAuthenticated) return
+    if (!token) return
 
     if (seenToken !== token) {
       seenToken = token

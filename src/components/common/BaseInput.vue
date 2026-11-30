@@ -28,15 +28,20 @@ function onInput(event: Event): void {
 <template>
   <div class="base-input" :class="{ 'has-error': !!error }">
     <label v-if="label" class="base-input__label">{{ label }}</label>
-    <input
-      class="base-input__field"
-      :type="type"
-      :value="modelValue"
-      :placeholder="placeholder"
-      :autocomplete="autocomplete"
-      :disabled="disabled"
-      @input="onInput"
-    />
+    <div class="base-input__control" :class="{ 'has-trailing': !!$slots.trailing }">
+      <input
+        class="base-input__field"
+        :type="type"
+        :value="modelValue"
+        :placeholder="placeholder"
+        :autocomplete="autocomplete"
+        :disabled="disabled"
+        @input="onInput"
+      />
+      <span v-if="$slots.trailing" class="base-input__trailing">
+        <slot name="trailing" />
+      </span>
+    </div>
     <p v-if="error" class="base-input__error">{{ error }}</p>
   </div>
 </template>
@@ -50,6 +55,20 @@ function onInput(event: Event): void {
 .base-input__label {
   font-size: 13px;
   color: var(--text-secondary);
+}
+.base-input__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.base-input__trailing {
+  position: absolute;
+  right: 8px;
+  display: flex;
+  align-items: center;
+}
+.base-input__control.has-trailing .base-input__field {
+  padding-right: 78px;
 }
 .base-input__field {
   width: 100%;
@@ -66,6 +85,15 @@ function onInput(event: Event): void {
 }
 .base-input__field::placeholder {
   color: var(--text-muted);
+}
+/* Chrome 自动填充会强制蓝色背景，这里用超长 inset 阴影把主题背景铺回输入框。 */
+.base-input__field:-webkit-autofill,
+.base-input__field:-webkit-autofill:hover,
+.base-input__field:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-primary);
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-secondary) inset;
+  caret-color: var(--text-primary);
+  transition: background-color 9999s ease-in-out 0s;
 }
 .base-input__field:focus {
   outline: none;

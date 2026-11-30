@@ -73,7 +73,7 @@ function hideTip(): void {
 }
 
 const tipStyle = computed(() => ({
-  left: `${Math.min(tip.value.x + 12, window.innerWidth - 190)}px`,
+  left: `${Math.min(tip.value.x + 12, window.innerWidth - 218)}px`,
   top: `${Math.max(tip.value.y - 12, 8)}px`,
 }))
 
@@ -365,7 +365,7 @@ watch(
 <style>
 .heatmap-tip {
   position: fixed;
-  z-index: 3000;
+  z-index: 180;
   pointer-events: none;
   min-width: 168px;
   max-width: 210px;

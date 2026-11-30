@@ -144,6 +144,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .confirm__actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 20px;
 }

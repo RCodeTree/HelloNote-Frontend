@@ -7,10 +7,11 @@ const props = withDefaults(
     modelValue: T
     options: { value: T; label: string }[]
     label?: string
+    ariaLabel?: string
     placeholder?: string
     disabled?: boolean
   }>(),
-  { label: '', placeholder: '请选择', disabled: false },
+  { label: '', ariaLabel: '', placeholder: '请选择', disabled: false },
 )
 
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
@@ -86,6 +87,7 @@ onBeforeUnmount(() => {
       class="base-select__trigger"
       :disabled="disabled"
       :aria-expanded="open"
+      :aria-label="ariaLabel || label || undefined"
       aria-haspopup="listbox"
       @click="toggle"
       @keydown="onTriggerKeydown"
@@ -222,6 +224,11 @@ onBeforeUnmount(() => {
 .select-pop-leave-to {
   opacity: 0;
   transform: translateY(-4px);
+}
+@media (max-width: 767px) {
+  .base-select__option {
+    min-height: 44px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .base-select__chevron,

@@ -215,5 +215,12 @@ onBeforeUnmount(cleanup)
 .slide-enter-active, .slide-leave-active { transition: opacity 240ms var(--ease-standard), transform 240ms var(--ease-standard); }
 .slide-enter-from { opacity: 0; transform: translateX(16px); }
 .slide-leave-to { opacity: 0; transform: translateX(-16px); }
+@media (max-width: 767px) {
+  .square__carousel-nav button { width: 44px; height: 44px; }
+  .square__dots button { position: relative; }
+  .square__dots button::after { content: ''; position: absolute; inset: -12px -6px; }
+  .chip { display: inline-flex; align-items: center; min-height: 44px; }
+  .square__more button { min-height: 44px; }
+}
 @media (prefers-reduced-motion: reduce) { .slide-enter-active, .slide-leave-active { transition: none; } }
 </style>

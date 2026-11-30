@@ -16,6 +16,28 @@ const { isMobile, mobileOpen, sidebarCollapsed, effectiveMode } = storeToRefs(ap
 // 大屏「自动隐藏」模式下的悬浮弹出态：鼠标靠近左缘弹出，离开自动收起
 const peeking = ref(false)
 
+let prevOverflow = ''
+let scrollLocked = false
+
+function setScrollLock(lock: boolean): void {
+  if (lock && !scrollLocked) {
+    prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    scrollLocked = true
+  } else if (!lock && scrollLocked) {
+    document.body.style.overflow = prevOverflow
+    scrollLocked = false
+  }
+}
+
+watch([isMobile, mobileOpen], ([mobile, open]) => {
+  setScrollLock(mobile && open)
+})
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && mobileOpen.value) app.closeMobile()
+}
+
 interface NavItem {
   to: string
   label: string
@@ -87,6 +109,8 @@ watch([activeIndex, sidebarCollapsed, isMobile, effectiveMode, mobileOpen], () =
 })
 
 onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+  setScrollLock(isMobile.value && mobileOpen.value)
   void nextTick(() => {
     syncIndicator()
     if (navRef.value && typeof ResizeObserver !== 'undefined') {
@@ -97,7 +121,11 @@ onMounted(() => {
     requestAnimationFrame(() => requestAnimationFrame(() => (indAnimated.value = true)))
   })
 })
-onBeforeUnmount(() => resizeObserver?.disconnect())
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  window.removeEventListener('keydown', onKeydown)
+  setScrollLock(false)
+})
 </script>
 
 <template>
@@ -124,6 +152,8 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
     }"
     @mouseleave="peeking = false"
   >
+    <div v-if="isMobile" class="sidebar__sheet-handle" aria-hidden="true" />
+
     <div class="sidebar__top">
       <!-- 品牌标题：大屏点击展开完整侧栏（不再导航首页） -->
       <button
@@ -193,8 +223,8 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
       </button>
     </div>
 
-    <!-- 侧栏底部：用户登录态 / 资料与退出入口 -->
-    <SidebarUser />
+    <!-- 桌面侧栏底部保留用户入口；小屏已提取到顶栏，避免占用底部面板 -->
+    <SidebarUser v-if="!isMobile" />
   </aside>
 </template>
 
@@ -297,9 +327,21 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 .sidebar--collapsed .sidebar__top {
   justify-content: center;
 }
-/* 移动端抽屉：去掉关闭按钮后，品牌标题居中更平衡对称 */
+/* 移动端底部面板：品牌标题居中，关闭交由遮罩 / 导航点击 / Esc */
 .sidebar--mobile .sidebar__top {
   justify-content: center;
+}
+.sidebar__sheet-handle {
+  display: none;
+}
+.sidebar--mobile .sidebar__sheet-handle {
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 8px auto 0;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--border-default);
 }
 /* 品牌标题：按钮化，大屏点击展开完整侧栏 */
 .sidebar__brand {
@@ -461,11 +503,49 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgb(0 0 0 / 55%);
 }
 .sidebar--mobile {
-  width: min(264px, calc(100vw - var(--space-4) - var(--space-4)));
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  max-height: min(78dvh, 560px);
+  gap: var(--space-2);
+  padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  box-shadow: 0 -14px 40px color-mix(in srgb, var(--text-primary) 22%, transparent);
+  transform: translateY(calc(100% + env(safe-area-inset-bottom, 0px)));
   z-index: 65;
+}
+.sidebar--mobile.is-open {
+  transform: translateY(0);
+}
+.sidebar--mobile .sidebar__nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-3);
+}
+.sidebar--mobile .sidebar__indicator {
+  display: none;
+}
+.sidebar--mobile .sidebar__link {
+  min-height: 48px;
+  justify-content: center;
+  padding: 10px 8px;
+}
+.sidebar--mobile .sidebar__link.is-active,
+.sidebar--mobile .sidebar__link.is-active:hover {
+  background: color-mix(in srgb, var(--accent-primary) 14%, transparent);
+  color: var(--accent-primary);
 }
 
 /* 尊重系统「减少动态效果」偏好 */

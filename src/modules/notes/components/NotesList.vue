@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useNotesStore } from '../stores/notes.store'
 import AppIcon from '@/components/common/AppIcon.vue'
@@ -13,10 +13,23 @@ import { useToast } from '@/composables/useToast'
 
 const store = useNotesStore()
 const router = useRouter()
+const route = useRoute()
 const toast = useToast()
 const { notes, loading, error, search, selectedTagId, tags, total } = storeToRefs(store)
 
+function firstQueryValue(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value) && typeof value[0] === 'string') return value[0]
+  return ''
+}
+
 onMounted(() => {
+  // 首页搜索通过 query 传入，复用列表页现有搜索/筛选能力。
+  search.value = firstQueryValue(route.query.search)
+
+  const rawTag = firstQueryValue(route.query.tag)
+  selectedTagId.value = /^\d+$/.test(rawTag) ? Number(rawTag) : null
+
   void store.init()
 })
 
@@ -444,6 +457,13 @@ function formatDate(value: string): string {
   .notes__create {
     flex: 1;
     justify-content: center;
+  }
+  .notes__chip {
+    min-height: 44px;
+  }
+  .note-card__act {
+    width: 44px;
+    height: 44px;
   }
 }
 </style>

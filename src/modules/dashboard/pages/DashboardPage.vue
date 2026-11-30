@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useDashboard } from '../composables/useDashboard'
-import type { IconName } from '@/components/common/AppIcon.vue'
+import { DASHBOARD_STAT_CARDS } from '../stats.config'
 import StatCard from '../components/StatCard.vue'
 import RecentNotesCard from '../components/RecentNotesCard.vue'
 import TagListCard from '../components/TagListCard.vue'
@@ -13,21 +13,12 @@ import AppIcon from '@/components/common/AppIcon.vue'
 
 const { stats, recentNotes, tags, activity, loading, activityLoading, reload } = useDashboard()
 
-interface StatConfig {
-  key: string
-  label: string
-  icon: IconName
-  hint: string
-  getValue: () => number
-}
-
-// 原有四张统计卡，收进左列
-const statCards: StatConfig[] = [
-  { key: 'notes', label: '笔记总数', icon: 'note', hint: '篇', getValue: () => stats.value?.totalNotes ?? 0 },
-  { key: 'pinned', label: '置顶笔记', icon: 'pin', hint: '篇', getValue: () => stats.value?.pinnedNotes ?? 0 },
-  { key: 'tags', label: '标签数量', icon: 'tag', hint: '个', getValue: () => stats.value?.totalTags ?? 0 },
-  { key: 'words', label: '累计字数', icon: 'sparkles', hint: '字', getValue: () => stats.value?.wordsWritten ?? 0 },
-]
+const statCards = computed(() =>
+  DASHBOARD_STAT_CARDS.map((card) => ({
+    ...card,
+    value: stats.value ? card.getValue(stats.value) : 0,
+  })),
+)
 
 const activityDays = computed(() => activity.value?.days ?? [])
 const activitySummary = computed(() => activity.value?.summary ?? null)
@@ -69,7 +60,7 @@ const activitySummary = computed(() => activity.value?.summary ?? null)
               :key="s.key"
               :label="s.label"
               :icon="s.icon"
-              :value="s.getValue()"
+              :value="s.value"
               :hint="s.hint"
             />
           </template>

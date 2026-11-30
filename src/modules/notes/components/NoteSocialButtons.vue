@@ -58,7 +58,7 @@ watch(
 // 小屏底部抽屉打开时锁定背景滚动，关闭后恢复
 let prevOverflow = ''
 watch(commentsOpen, (open) => {
-  if (window.innerWidth > 640) return
+  if (window.innerWidth >= 768) return
   if (open) {
     prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .social__backdrop {
     display: block;
     position: fixed;
@@ -360,10 +360,10 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .social__btn {
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
   }
 }
 </style>

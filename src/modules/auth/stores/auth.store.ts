@@ -41,6 +41,10 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref<AuthUser | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
+  const ready = ref(false)
+
+  // 认证初始化只执行一次：App 开屏、路由守卫共用同一 Promise，避免重复请求 /auth/me。
+  let initPromise: Promise<void> | null = null
 
   const isAuthenticated = computed(() => !!token.value)
 
@@ -56,6 +60,7 @@ export const useAuthStore = defineStore('auth', () => {
       const res = await authApi.login(payload)
       persist(res.token)
       user.value = res.user
+      ready.value = true
       return true
     } catch (e) {
       error.value = toErrorMessage(e, '登录失败，请稍后重试')
@@ -87,6 +92,17 @@ export const useAuthStore = defineStore('auth', () => {
     } catch {
       await logout()
     }
+  }
+
+  /** 恢复登录态：有令牌时校验并拉取用户，无令牌时直接进入未登录态。 */
+  function initialize(): Promise<void> {
+    if (!initPromise) {
+      initPromise = (async () => {
+        if (token.value) await fetchUser()
+        ready.value = true
+      })()
+    }
+    return initPromise
   }
 
   async function updateProfile(payload: UpdateProfilePayload): Promise<boolean> {
@@ -127,9 +143,24 @@ export const useAuthStore = defineStore('auth', () => {
     } finally {
       token.value = null
       user.value = null
+      ready.value = true
       localStorage.removeItem(TOKEN_KEY)
     }
   }
 
-  return { token, user, loading, error, isAuthenticated, login, register, fetchUser, updateProfile, uploadAvatar, logout }
+  return {
+    token,
+    user,
+    loading,
+    error,
+    ready,
+    isAuthenticated,
+    login,
+    register,
+    fetchUser,
+    initialize,
+    updateProfile,
+    uploadAvatar,
+    logout,
+  }
 })

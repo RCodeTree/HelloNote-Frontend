@@ -1,11 +1,10 @@
 // 面板领域模型（前端使用 camelCase）。
 // 后端 MySQL 返回的 JSON 为 snake_case（见 sql/v1/sql_v1.sql），
 // 由各 api 模块负责映射为以下结构。
-export interface TagInfo {
-  id: number
-  name: string
-  color: string | null
-}
+import type { Tag } from '@/modules/notes/types/notes.types'
+
+/** 标签结构在笔记模块已是唯一定义，这里保留别名兼容既有面板代码。 */
+export type TagInfo = Tag
 
 export interface NoteSummary {
   id: number
