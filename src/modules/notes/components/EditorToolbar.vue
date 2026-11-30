@@ -213,4 +213,35 @@ const tools: ToolItem[] = [
 .toolbar__btn--preview {
   color: var(--accent-primary);
 }
+
+/* 小屏适配（≤640px）：按钮数量多于单行可容纳宽度，改为换行铺排，
+   保证每个按钮都完整可见可点（横向滑动会把「预览」等按钮藏在屏幕外）。 */
+@media (max-width: 640px) {
+  .toolbar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 4px;
+    column-gap: 2px;
+  }
+  /* 换行后不再需要弹性撑开，预览按钮靠右对齐即可 */
+  .toolbar__spacer {
+    display: none;
+  }
+  .toolbar__btn--preview {
+    margin-left: auto;
+  }
+  /* 触控目标不小于 40px，满足移动端点按精度 */
+  .toolbar__btn {
+    min-width: 40px;
+    height: 40px;
+  }
+  .toolbar__fmt {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .toolbar__divider {
+    height: 24px;
+    margin: 0 2px;
+  }
+}
 </style>

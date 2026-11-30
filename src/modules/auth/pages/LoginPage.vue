@@ -184,7 +184,6 @@ async function onSubmit(): Promise<void> {
           :disabled="busy"
           @click="closeBook"
         />
-        <span v-if="bookOpen" class="book__close-cue" aria-hidden="true">轻触书页合上</span>
 
         <div class="book__shadow" aria-hidden="true" />
 
@@ -214,6 +213,8 @@ async function onSubmit(): Promise<void> {
             class="auth-sheet glass-floating"
             aria-labelledby="auth-title"
           >
+            <!-- 小屏关闭入口的视觉提示：与评论面板一致的拖拽条，无多余文字 -->
+            <span v-if="bookOpen" class="auth-sheet__handle" aria-hidden="true" />
             <header class="auth-sheet__head">
               <div class="auth-sheet__heading">
                 <p class="auth-sheet__kicker">
@@ -658,6 +659,10 @@ async function onSubmit(): Promise<void> {
   justify-content: space-between;
   gap: var(--space-3);
 }
+/* 关闭入口拖拽条：仅小屏显示，作为顶部书页热区的视觉提示（不含文字） */
+.auth-sheet__handle {
+  display: none;
+}
 
 .auth-sheet__heading {
   min-width: 0;
@@ -703,22 +708,6 @@ async function onSubmit(): Promise<void> {
 .book__close-hit:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 6px;
-}
-.book__close-cue {
-  position: absolute;
-  z-index: 11;
-  left: 18px;
-  bottom: 18px;
-  padding: 6px 10px;
-  border: 1px solid color-mix(in srgb, var(--accent-primary) 28%, var(--border-default));
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--bg-card) 82%, transparent);
-  color: var(--text-muted);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  pointer-events: none;
-  opacity: 0;
-  animation: close-cue-in 420ms var(--ease-emphasized) 520ms both;
 }
 
 .login-tabs {
@@ -864,17 +853,6 @@ async function onSubmit(): Promise<void> {
   }
 }
 
-@keyframes close-cue-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes sheet-part-in {
   from {
     opacity: 0;
@@ -978,6 +956,8 @@ async function onSubmit(): Promise<void> {
     pointer-events: none;
   }
 
+  /* 小屏：书本在原地翻成表单，顶部留一条可点击的书页边缘作为关闭入口。
+     不用文字提示，避免与表单标题重叠；改为与评论面板一致的拖拽条作为视觉提示。 */
   .book__close-hit {
     inset: 0 0 auto;
     height: 28px;
@@ -986,12 +966,18 @@ async function onSubmit(): Promise<void> {
     transform: none;
   }
 
-  .book__close-cue {
-    top: 5px;
-    bottom: auto;
-    left: 12px;
-    padding: 3px 8px;
-    font-size: 10px;
+  /* 拖拽条落在顶部 28px 关闭热区内，仅作视觉提示，点击行为仍由热区承担 */
+  .auth-sheet__handle {
+    display: block;
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: var(--radius-full);
+    background: var(--border-default);
+    pointer-events: none;
   }
 
   .auth-sheet {
@@ -1048,7 +1034,6 @@ async function onSubmit(): Promise<void> {
   .book__turn,
   .auth-sheet,
   .auth-sheet > *,
-  .book__close-cue,
   .login-tabs__item,
   .form-swap-enter-active,
   .form-swap-leave-active {

@@ -287,6 +287,24 @@ function goCreate(): void {
 // —— 正文文本域引用：编辑区内部滚动（固定高度 + overflow），不再使用 autosize 撑高 ——
 const contentEl = ref<HTMLTextAreaElement | null>(null)
 
+// —— 标题文本域引用：自适应高度，长标题在窄屏换行完整显示 ——
+const titleEl = ref<HTMLTextAreaElement | null>(null)
+
+/** 标题自适应高度：内容变化后按 scrollHeight 撑开，避免固定高度裁切长标题 */
+function resizeTitle(): void {
+  const el = titleEl.value
+  if (!el) return
+  el.style.height = 'auto'
+  el.style.height = `${el.scrollHeight}px`
+}
+
+// 切换笔记 / 首次载入后标题内容会整体替换，需同步一次高度
+watch(
+  () => form.title,
+  () => void nextTick(resizeTitle),
+)
+onMounted(() => void nextTick(resizeTitle))
+
 // —— 富文本操作：格式区分 + Markdown 快捷插入 + 实时预览 ——
 // 预览仅对需要解析的格式（Markdown）可用；纯文本「所写即所见」，无需预览。
 const showPreview = ref(false)
@@ -484,57 +502,64 @@ function formatDate(value: string | undefined): string {
         </Menu>
       </div>
 
-      <div class="editor__topbar-right">
+      <!-- 次级操作：导出 / 置顶 / 公开 / 删除 / 评论点赞。
+           小屏独立成一行，避免与标题挤占同一行导致溢出或标题被压缩。 -->
+      <div class="editor__topbar-tools">
+        <div class="editor__topbar-tools-inner">
+          <!-- 导出笔记：下拉选择格式，触发浏览器原生「另存为」对话框（可选本地保存路径） -->
+          <Menu v-if="isEdit" v-slot="{ open }" as="div" class="editor__export">
+            <MenuButton
+              class="editor__iconbtn"
+              :class="{ 'is-active': open }"
+              title="导出笔记到本地"
+            >
+              <AppIcon name="download" :size="17" />
+            </MenuButton>
+            <Transition name="pop">
+              <MenuItems class="export__menu">
+                <p class="export__title">导出为</p>
+                <MenuItem
+                  v-for="f in exportFormats"
+                  :key="f.value"
+                  as="button"
+                  class="export__item"
+                  @click="exportNote(f.value)"
+                >
+                  {{ f.label }}
+                </MenuItem>
+              </MenuItems>
+            </Transition>
+          </Menu>
+          <button
+            v-if="isEdit"
+            class="editor__iconbtn"
+            :class="{ 'is-active': form.isPinned }"
+            :title="form.isPinned ? '取消置顶' : '置顶'"
+            @click="togglePinLocal"
+          >
+            <AppIcon name="pin" :size="17" />
+          </button>
+          <button
+            class="editor__iconbtn"
+            :class="{ 'is-active': form.isPublic }"
+            :title="form.isPublic ? '设为私密' : '公开到笔记广场'"
+            @click="togglePublicLocal"
+          >
+            <AppIcon name="eye" :size="17" />
+          </button>
+          <button v-if="isEdit" class="editor__iconbtn editor__iconbtn--danger" title="删除笔记" @click="requestDelete">
+            <AppIcon name="trash" :size="17" />
+          </button>
+          <!-- 评论 / 点赞：图标入口，点击展开悬浮框 -->
+          <NoteSocialButtons v-if="isEdit && noteId !== null" :note-id="noteId" />
+        </div>
+      </div>
+
+      <div class="editor__topbar-save">
         <span class="editor__state" :class="{ 'is-dirty': dirty && !saving, 'is-saved': !dirty && !saving }">
           <AppIcon v-if="!dirty && !saving" name="check" :size="13" />
           {{ saveState }}
         </span>
-        <!-- 导出笔记：下拉选择格式，触发浏览器原生「另存为」对话框（可选本地保存路径） -->
-        <Menu v-if="isEdit" v-slot="{ open }" as="div" class="editor__export">
-          <MenuButton
-            class="editor__iconbtn"
-            :class="{ 'is-active': open }"
-            title="导出笔记到本地"
-          >
-            <AppIcon name="download" :size="17" />
-          </MenuButton>
-          <Transition name="pop">
-            <MenuItems class="export__menu">
-              <p class="export__title">导出为</p>
-              <MenuItem
-                v-for="f in exportFormats"
-                :key="f.value"
-                as="button"
-                class="export__item"
-                @click="exportNote(f.value)"
-              >
-                {{ f.label }}
-              </MenuItem>
-            </MenuItems>
-          </Transition>
-        </Menu>
-        <button
-          v-if="isEdit"
-          class="editor__iconbtn"
-          :class="{ 'is-active': form.isPinned }"
-          :title="form.isPinned ? '取消置顶' : '置顶'"
-          @click="togglePinLocal"
-        >
-          <AppIcon name="pin" :size="17" />
-        </button>
-        <button
-          class="editor__iconbtn"
-          :class="{ 'is-active': form.isPublic }"
-          :title="form.isPublic ? '设为私密' : '公开到笔记广场'"
-          @click="togglePublicLocal"
-        >
-          <AppIcon name="eye" :size="17" />
-        </button>
-        <button v-if="isEdit" class="editor__iconbtn editor__iconbtn--danger" title="删除笔记" @click="requestDelete">
-          <AppIcon name="trash" :size="17" />
-        </button>
-        <!-- 评论 / 点赞：图标入口，点击展开悬浮框 -->
-        <NoteSocialButtons v-if="isEdit && noteId !== null" :note-id="noteId" />
         <BaseButton
           variant="primary"
           size="sm"
@@ -557,12 +582,15 @@ function formatDate(value: string | undefined): string {
     <template v-else>
       <!-- 中间可滚动编辑区（grid 第二行，minmax(0,1fr) 保证它永远被约束、内部滚动）：标题 + 元信息 + 正文 -->
       <article class="editor__main">
-        <input
+        <!-- 标题用 textarea + 自适应高度：长标题在窄屏能换行完整显示，不会被裁切 -->
+        <textarea
+          ref="titleEl"
           v-model="form.title"
           class="editor__title"
-          type="text"
+          rows="1"
           placeholder="无标题"
           autocomplete="off"
+          @input="resizeTitle"
         />
         <div class="editor__meta">
           <span v-if="current" class="editor__meta-time">更新于 {{ formatDate(current.updatedAt) }}</span>
@@ -639,31 +667,45 @@ function formatDate(value: string | undefined): string {
      内部 content 超出时由 .editor__main 自行滚动（滚轮/触控板/方向键均可）。 */
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  /* 单列显式约束为 minmax(0, 1fr)：否则该列会按子项 max-content 定宽，
+     顶栏操作区一旦较宽就会把整页撑到超过视口，导致标题/正文被裁切。 */
+  grid-template-columns: minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
   min-height: 0;
 }
 
-/* 顶栏：固定置顶，层级最高，不随编辑区滚动（grid 第一行，背景不透明） */
+/* 顶栏：固定置顶，层级最高，不随编辑区滚动（grid 第一行，背景不透明）
+   三段式 grid：左侧切换区可压缩、中间操作区自适应、右侧保存区固定。
+   grid-template-columns 用 minmax(0,1fr) 保证左段能被压缩，
+   否则操作区的固定宽度会把整行撑破、连带正文一起溢出视口。 */
 .editor__topbar {
   z-index: 20;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-6);
   background: var(--bg-card);
   border-bottom: 1px solid var(--border-default);
-  flex-wrap: nowrap; /* 任何屏宽都保持单行，防止操作区换行撑高顶栏 */
 }
 .editor__topbar-left {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  flex: 1; /* 占据剩余空间，标题过长时收缩省略 */
+  min-width: 0; /* 标题过长时收缩省略，而不是撑宽整行 */
+}
+/* 次级操作区：桌面端与保存区同行，小屏换到第二行 */
+.editor__topbar-tools {
   min-width: 0;
 }
-.editor__topbar-right {
+.editor__topbar-tools-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* 保存区：保存状态 + 保存按钮 */
+.editor__topbar-save {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -881,10 +923,14 @@ function formatDate(value: string | undefined): string {
   outline: none;
   background: transparent;
   color: var(--text-primary);
+  font-family: inherit;
   font-size: clamp(26px, 4vw, 40px);
   font-weight: 700;
   line-height: 1.3;
   caret-color: var(--accent-primary);
+  /* 自适应高度：随内容换行增高，不出现内部滚动条 */
+  resize: none;
+  overflow: hidden;
 }
 .editor__title::placeholder {
   color: var(--text-muted);
@@ -1076,22 +1122,49 @@ function formatDate(value: string | undefined): string {
   transform: translateY(-6px);
 }
 
-/* 中小屏适配（≤640px）：顶栏/底栏单行紧凑，去除多余上下空间 */
+/* 中小屏适配（≤640px）：顶栏两行、单行紧凑，去除多余上下空间 */
 @media (max-width: 640px) {
   /* 全局浮动汉堡按钮在编辑页已隐藏，菜单入口在顶栏内，无需再避让 */
   .editor__topbar {
+    /* 两行布局：第一行「返回 + 标题切换」，第二行「操作区 + 保存」。
+       操作按钮数量多，独占一行后可横向滑动，不再挤占标题宽度。 */
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'left save'
+      'tools tools';
+    row-gap: 6px;
     padding: 6px 10px;
-    gap: 6px;
   }
   .editor__topbar-left {
+    grid-area: left;
     gap: 2px;
   }
-  .editor__topbar-right {
-    gap: 2px;
+  .editor__topbar-tools {
+    grid-area: tools;
+    min-width: 0;
+    /* 操作区可横向滑动：按钮多时滑动查看，不撑破页面宽度 */
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .editor__topbar-tools::-webkit-scrollbar {
+    display: none;
+  }
+  .editor__topbar-tools-inner {
+    width: max-content;
+    min-width: 100%;
+    justify-content: flex-end;
+    gap: var(--space-1);
+    padding-bottom: 1px;
+  }
+  .editor__topbar-save {
+    grid-area: save;
+    gap: var(--space-1);
   }
   .editor__iconbtn {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
   }
   .editor__state {
     display: none; /* 窄屏隐藏状态文字，由保存按钮 loading 表达 */
@@ -1124,6 +1197,20 @@ function formatDate(value: string | undefined): string {
   }
   .switcher__menu {
     width: min(280px, 76vw);
+  }
+}
+
+/* 超窄屏（≤360px）：顶栏操作区按钮进一步收紧，避免一行放不下 */
+@media (max-width: 360px) {
+  .editor__iconbtn {
+    width: 32px;
+    height: 32px;
+  }
+  .editor__main {
+    padding: 10px 12px 18px;
+  }
+  .editor__title {
+    font-size: 21px;
   }
 }
 

@@ -167,4 +167,22 @@ function cancelCreate(): void {
   font-size: 13px;
   color: var(--text-muted);
 }
+
+/* 小屏适配（≤640px）：标签按钮加大点按区域，避免误触 */
+@media (max-width: 640px) {
+  .tag-select__item {
+    padding: 5px;
+    min-height: 40px;
+  }
+  .tag-select__add {
+    padding: 7px 12px;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .tag-select__input {
+    width: 100%;
+    max-width: 220px;
+    min-height: 40px;
+  }
+}
 </style>
