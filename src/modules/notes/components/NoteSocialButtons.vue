@@ -55,6 +55,18 @@ watch(
   { immediate: true },
 )
 
+// 小屏底部抽屉打开时锁定背景滚动，关闭后恢复
+let prevOverflow = ''
+watch(commentsOpen, (open) => {
+  if (window.innerWidth > 640) return
+  if (open) {
+    prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+  } else {
+    document.body.style.overflow = prevOverflow
+  }
+})
+
 // 打开评论浮层即视为已读，未读角标清零
 function toggleComments(): void {
   commentsOpen.value = !commentsOpen.value
@@ -83,6 +95,7 @@ onMounted(() => {
   document.addEventListener('keydown', onKeydown)
 })
 onBeforeUnmount(() => {
+  document.body.style.overflow = prevOverflow
   document.removeEventListener('click', onDocClick)
   document.removeEventListener('keydown', onKeydown)
   stopPoll()
@@ -117,12 +130,18 @@ onBeforeUnmount(() => {
       <span v-if="likeState.likeCount" class="social__badge">{{ likeState.likeCount }}</span>
     </button>
 
-    <!-- 评论悬浮框：跃动弹出 -->
-    <Transition name="comment-pop">
-      <div v-if="commentsOpen" class="social__pop social__pop--comments" @click.stop>
-        <NoteComments :note-id="noteId" />
-      </div>
-    </Transition>
+    <!-- 评论面板：桌面端浮层，小屏从屏幕底部升起 -->
+    <Teleport to="body">
+      <Transition name="comment-backdrop">
+        <div v-if="commentsOpen" class="social__backdrop" @click="close" />
+      </Transition>
+      <Transition name="comment-pop">
+        <div v-if="commentsOpen" class="social__pop social__pop--comments" @click.stop>
+          <div class="social__sheet-handle" aria-hidden="true" />
+          <NoteComments :note-id="noteId" />
+        </div>
+      </Transition>
+    </Teleport>
 
     <p v-if="error && commentsOpen" class="social__error">{{ error }}</p>
   </div>
@@ -260,6 +279,87 @@ onBeforeUnmount(() => {
 .social__pop--comments :deep(.comments) {
   padding: var(--space-4);
   overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 遮罩与抽屉拖拽条：仅小屏底部抽屉形态显示 */
+.social__backdrop {
+  display: none;
+}
+.social__sheet-handle {
+  display: none;
+}
+.comment-backdrop-enter-active,
+.comment-backdrop-leave-active {
+  transition: opacity 240ms var(--ease-standard);
+}
+.comment-backdrop-enter-from,
+.comment-backdrop-leave-to {
+  opacity: 0;
+}
+@keyframes comment-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .social__backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    background: rgb(0 0 0 / 55%);
+  }
+  .social__pop--comments {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: 78dvh;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-bottom: none;
+    z-index: 100;
+    transform-origin: bottom center;
+  }
+  .social__sheet-handle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 0;
+    flex-shrink: 0;
+    border-radius: var(--radius-full);
+    background: var(--border-default);
+  }
+  /* 覆盖桌面端的跃动动画：改为从底部升起 */
+  .comment-pop-enter-active {
+    animation: comment-sheet-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .comment-pop-leave-active {
+    transition: transform 240ms var(--ease-standard), opacity 240ms var(--ease-standard);
+  }
+  .comment-pop-leave-to {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comment-backdrop-enter-active,
+  .comment-backdrop-leave-active {
+    transition: none;
+  }
+  .comment-pop-enter-active {
+    animation: none;
+  }
+  .comment-pop-leave-active {
+    transition: none;
+  }
 }
 
 @media (max-width: 640px) {
