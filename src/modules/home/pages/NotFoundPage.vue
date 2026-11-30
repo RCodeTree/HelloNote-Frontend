@@ -26,12 +26,12 @@ import BaseButton from '@/components/common/BaseButton.vue'
 }
 .not-found__code {
   font-family: var(--font-mono);
-  font-size: 72px;
+  font-size: clamp(52px, 16vw, 72px);
   color: var(--accent-primary);
   line-height: 1;
 }
 .not-found__title {
-  font-size: 28px;
+  font-size: clamp(20px, 6vw, 28px);
 }
 .not-found__desc {
   color: var(--text-muted);

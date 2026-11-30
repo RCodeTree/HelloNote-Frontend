@@ -172,7 +172,9 @@ function formatDate(value: string): string {
 }
 .public-detail__title {
   margin: 0;
-  font-size: 24px;
+  font-size: clamp(19px, 5.2vw, 24px);
+  overflow-wrap: anywhere;
+  word-break: break-word;
   color: var(--text-primary);
 }
 .public-detail__author {
@@ -267,5 +269,28 @@ function formatDate(value: string): string {
 .public-detail__markdown :deep(img) {
   max-width: 100%;
   border-radius: var(--radius-md);
+}
+@media (max-width: 640px) {
+  .public-detail__article {
+    padding: var(--space-4);
+  }
+  .public-detail__title {
+    font-size: clamp(18px, 5.2vw, 21px);
+  }
+  .public-detail__markdown {
+    font-size: 14px;
+  }
+  .public-detail__markdown :deep(h1) {
+    font-size: 1.4em;
+  }
+  .public-detail__markdown :deep(h2) {
+    font-size: 1.25em;
+  }
+  .public-detail__head-actions {
+    gap: var(--space-2);
+  }
+  .public-detail__modes button {
+    padding: 5px 9px;
+  }
 }
 </style>

@@ -144,7 +144,7 @@ function weekdayOf(dateKey: string): string {
   padding: var(--space-2) 0;
 }
 .timecard__hero-value {
-  font-size: 44px;
+  font-size: clamp(32px, 9vw, 44px);
   font-weight: 700;
   line-height: 1;
   color: var(--text-primary);

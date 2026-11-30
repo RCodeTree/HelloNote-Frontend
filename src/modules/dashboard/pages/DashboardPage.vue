@@ -175,7 +175,7 @@ const activitySummary = computed(() => activity.value?.summary ?? null)
   height: 34px;
 }
 .stat-grid :deep(.stat-card__value) {
-  font-size: 22px;
+  font-size: clamp(18px, 4.8vw, 22px);
 }
 
 /* 桌面宽屏：左/中列保持自然高度（不拉伸，避免格子/卡片畸形）。

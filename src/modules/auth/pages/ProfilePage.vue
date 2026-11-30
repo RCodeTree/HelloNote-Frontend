@@ -333,7 +333,7 @@ onBeforeUnmount(() => {
   border-color: var(--accent-primary);
 }
 .profile-page__title {
-  font-size: 22px;
+  font-size: clamp(18px, 5vw, 22px);
 }
 
 .profile-page__grid {
@@ -389,7 +389,7 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 .profile-card__display {
-  font-size: 20px;
+  font-size: clamp(17px, 4.8vw, 20px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

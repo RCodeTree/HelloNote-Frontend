@@ -69,7 +69,7 @@ onMounted(() => {
   gap: var(--space-4);
 }
 .preview-panel__title {
-  font-size: 22px;
+  font-size: clamp(18px, 5vw, 22px);
 }
 .preview-panel__sub {
   color: var(--text-muted);

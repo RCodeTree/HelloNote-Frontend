@@ -51,7 +51,7 @@ withDefaults(
   color: var(--text-muted);
 }
 .stat-card__value {
-  font-size: 26px;
+  font-size: clamp(20px, 5.4vw, 26px);
   font-weight: 600;
   color: var(--text-primary);
   line-height: 1.2;

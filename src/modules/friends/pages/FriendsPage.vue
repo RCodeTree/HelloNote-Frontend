@@ -372,7 +372,7 @@ async function menuTogglePin(): Promise<void> {
 .friends-page__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: clamp(19px, 5.2vw, 24px);
   font-weight: 600;
   color: var(--text-primary);
 }

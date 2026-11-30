@@ -232,7 +232,8 @@ function formatDate(value: string): string {
   gap: var(--space-4);
 }
 .notes__title {
-  font-size: 24px;
+  font-size: clamp(19px, 5.2vw, 24px);
+  white-space: nowrap;
 }
 .notes__sub {
   font-size: 13px;
@@ -427,5 +428,22 @@ function formatDate(value: string): string {
   font-size: 12px;
   color: var(--text-muted);
   flex-shrink: 0;
+}
+@media (max-width: 640px) {
+  .notes__head {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .notes__title {
+    font-size: 20px;
+  }
+  .notes__actions {
+    width: 100%;
+  }
+  .notes__import,
+  .notes__create {
+    flex: 1;
+    justify-content: center;
+  }
 }
 </style>

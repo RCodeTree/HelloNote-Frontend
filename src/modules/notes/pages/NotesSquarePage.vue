@@ -187,7 +187,7 @@ onBeforeUnmount(cleanup)
 <style scoped>
 .square { display: flex; flex-direction: column; gap: var(--space-5); width: 100%; min-width: 0; }
 .square__head { display: flex; align-items: center; justify-content: space-between; }
-.square__title { margin: 0; font-size: 24px; color: var(--text-primary); }
+.square__title { margin: 0; font-size: clamp(19px, 5.2vw, 24px); color: var(--text-primary); }
 .square__sub { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
 .square__filters { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .square__search { flex: 1; min-width: 220px; }

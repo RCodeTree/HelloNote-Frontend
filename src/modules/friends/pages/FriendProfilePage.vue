@@ -353,7 +353,7 @@ async function onDelete(): Promise<void> {
 .profile-hero__name {
   margin: var(--space-2) 0 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: clamp(18px, 5vw, 20px);
   font-weight: 600;
   color: var(--text-primary);
 }

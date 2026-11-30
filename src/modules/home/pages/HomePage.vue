@@ -57,7 +57,7 @@ const features: { icon: IconName; title: string; desc: string }[] = [
   gap: var(--space-6);
 }
 .home-page__section-title {
-  font-size: 24px;
+  font-size: clamp(19px, 5.2vw, 24px);
   text-align: center;
 }
 .home-page__features {
