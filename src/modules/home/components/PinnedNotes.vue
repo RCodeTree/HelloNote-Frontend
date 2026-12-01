@@ -5,6 +5,7 @@ import AppIcon from '@/components/common/AppIcon.vue'
 import AppSkeleton from '@/components/feedback/AppSkeleton.vue'
 import BaseTag from '@/components/common/BaseTag.vue'
 import { fetchNotes } from '@/modules/notes/api/notes.api'
+import { mdToExcerpt } from '@/modules/notes/utils/markdown'
 import type { Note } from '@/modules/notes/types/notes.types'
 
 const router = useRouter()
@@ -25,7 +26,30 @@ function formatDate(value: string): string {
 }
 
 function excerpt(content: string): string {
-  return content.replace(/\s+/g, ' ').trim().slice(0, 80) || '这篇笔记还没有正文。'
+  // 剥离 Markdown 标记，避免预览直接暴露 `**`、`#` 等源码
+  return mdToExcerpt(content, 90) || '这篇笔记还没有正文。'
+}
+
+/**
+ * 标题按分隔符（下划线 / 连字符 / 斜杠）切成可换行片段。
+ * 长英文标识符（如 fastapi_spring_boot_developer_guide）因此在
+ * 分隔符处换行，而不是被从中间硬切成两截。
+ */
+function titleSegments(title: string): string[] {
+  const text = title?.trim() || '未命名笔记'
+  // 按分隔符切分：分隔符本身作为独立片段保留，
+  // 其后插入换行点，使长标识符在分隔符处折行而非从中间断开
+  const raw = text.split(/([_\-/])/).filter((part) => part.length > 0)
+  const segments: string[] = []
+  for (let i = 0; i < raw.length; i += 1) {
+    const part = raw[i]
+    segments.push(part)
+    // 分隔符后面留出换行机会
+    if (i + 1 < raw.length && /^[_\-/]$/.test(part)) {
+      segments.push('')
+    }
+  }
+  return segments
 }
 
 async function load(): Promise<void> {
@@ -96,7 +120,11 @@ onUnmounted(() => {
         @click="openNote(note.id)"
         @keydown.enter="openNote(note.id)"
       >
-        <h3 class="pinned-notes__item-title">{{ note.title?.trim() || '未命名笔记' }}</h3>
+        <h3 class="pinned-notes__item-title">
+          <template v-for="(segment, index) in titleSegments(note.title)" :key="index">
+            {{ segment }}<wbr v-if="segment === ''" />
+          </template>
+        </h3>
         <p class="pinned-notes__item-excerpt">{{ excerpt(note.content) }}</p>
         <div class="pinned-notes__item-foot">
           <div class="pinned-notes__tags">
@@ -127,7 +155,6 @@ onUnmounted(() => {
   box-shadow: var(--shadow-card);
   min-width: 0;
 }
-
 .pinned-notes__heading {
   display: flex;
   align-items: center;
@@ -183,7 +210,10 @@ onUnmounted(() => {
   font-weight: 600;
   color: var(--text-primary);
   line-height: 1.4;
-  overflow-wrap: anywhere;
+  /* 长英文标题（如 fastapi_spring_boot_developer_guide）在窄栏里
+     不再从中间硬断成两截，而是整词换行 */
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .pinned-notes__item-excerpt {
@@ -192,8 +222,10 @@ onUnmounted(() => {
   color: var(--text-muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  overflow-wrap: break-word;
 }
 
 .pinned-notes__item-foot {

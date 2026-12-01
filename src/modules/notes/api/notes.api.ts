@@ -1,4 +1,5 @@
 import http from '@/services/http/client'
+import { mdToExcerpt } from '../utils/markdown'
 import type {
   Note, NoteCreatePayload, NoteUpdatePayload, PublicNote, Tag,
 } from '../types/notes.types'
@@ -45,7 +46,8 @@ function mapPublicNote(r: RawPublicNote): PublicNote {
   return {
     id: r.id,
     title: r.title,
-    excerpt: r.excerpt,
+    // 后端 excerpt 仍是原始 Markdown，这里剥离标记后再展示
+    excerpt: mdToExcerpt(r.excerpt, 120),
     content: r.content ?? '',
     format: r.format ?? 'markdown',
     authorId: r.author_id,

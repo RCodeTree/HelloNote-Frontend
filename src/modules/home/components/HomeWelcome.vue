@@ -50,7 +50,6 @@ function openNotes(): void {
         {{ greeting }}，{{ displayName }}。
       </h1>
       <p class="home-welcome__prompt">今天有什么值得记录的事情？</p>
-      <p class="home-welcome__note">从一段文字开始，慢慢整理属于自己的知识空间。</p>
     </div>
 
     <div class="home-welcome__actions">
@@ -104,12 +103,6 @@ function openNotes(): void {
   margin-top: var(--space-3);
   font-size: clamp(15px, 2vw, 18px);
   color: var(--text-secondary);
-}
-
-.home-welcome__note {
-  margin-top: var(--space-2);
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .home-welcome__actions {

@@ -217,8 +217,9 @@ async function onDelete(): Promise<void> {
       </div>
     </template>
 
-    <ConfirmDialog :open="deleteOpen" title="删除笔友" message="删除后将移除这段笔友关系" confirm-text="删除" danger @confirm="onDelete"
-      @cancel="deleteOpen = false" />
+    <ConfirmDialog :open="deleteOpen" title="删除笔友"
+      message="删除后将移除这段笔友关系，并清除双方的标签与备注；聊天记录仅保留最近一周。" confirm-text="删除" danger
+      @confirm="onDelete" @cancel="deleteOpen = false" />
   </div>
 </template>
 

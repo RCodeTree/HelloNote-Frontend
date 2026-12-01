@@ -7,24 +7,30 @@
     <title>Hello!Note — A quiet space for your thoughts</title>
     <script>
       // 在首屏绘制前同步设置主题，避免刷新闪屏（无 FOUC）。
+      // 判定顺序：用户显式选择（light / dark）优先，其余一律跟随设备系统主题。
       (function () {
+        function systemTheme() {
+          try {
+            return window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+          } catch (e) {
+            return 'light';
+          }
+        }
+        var resolved = systemTheme();
         try {
           var stored = localStorage.getItem('hellonote-theme');
-          var mode =
-            stored === 'light' || stored === 'dark' || stored === 'system'
-              ? stored
-              : 'system';
-          var resolved =
-            mode === 'system'
-              ? window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light'
-              : mode;
-          document.documentElement.setAttribute('data-theme', resolved);
-          document.documentElement.style.colorScheme = resolved;
+          if (stored === 'light' || stored === 'dark') {
+            resolved = stored;
+          }
+          // 存储值为 system / 非法值 / 不存在时，默认跟随设备系统。
         } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'light');
+          // 隐私模式读不到偏好：保持跟随设备系统。
         }
+        document.documentElement.setAttribute('data-theme', resolved);
+        document.documentElement.style.colorScheme = resolved;
       })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

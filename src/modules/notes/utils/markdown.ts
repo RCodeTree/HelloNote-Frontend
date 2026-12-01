@@ -4,6 +4,72 @@
  * 链接、图片、分隔线、段落与换行。所有原始 HTML 会被转义，防注入。
  */
 
+/** 行内标记（粗体/斜体/删除线/行内代码/链接）→ 纯文本 */
+function stripInline(text: string): string {
+  return text
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/(\*\*|__)(.+?)\1/g, '$2')
+    .replace(/(^|[^*])\*([^*]+)\*/g, '$1$2')
+    .replace(/~~(.+?)~~/g, '$1')
+    // 行内残留的标题标记（同一行多个 ## 时，前缀规则只处理行首）
+    .replace(/#{1,6}\s*/g, '')
+    // 行内残留的引用标记
+    .replace(/(?:^|\s)>\s?/g, ' ')
+    // 行内残留的列表符号（合并行后 "* 项目" 只剩行首形态）
+    .replace(/(?:^|\s)[-*+]\s+/g, ' ')
+}
+
+/**
+ * Markdown → 纯文本（用于卡片摘要等「一句话预览」场景）。
+ * 去掉标题、引用、列表、分隔线等结构标记与行内强调符号，
+ * 保留可读正文，避免摘要把 `##`、`**` 这类源码直接暴露给用户。
+ */
+export function mdToPlainText(md: string): string {
+  return md
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`([^`]*)`/g, '$1')
+    .split('\n')
+    .map((line) => {
+      const trimmed = line.trim()
+      // 标题：去掉 # 前缀（同一行可能出现多个 ## 标题）
+      if (/^#{1,6}\s/.test(trimmed)) return trimmed.replace(/^#{1,6}\s+/g, '')
+      // 引用：去掉 > 前缀（同一行可能出现多个 > 引用）
+      if (/^>\s?/.test(trimmed)) return trimmed.replace(/^>\s?/g, '')
+      // 列表：去掉 - / * / 1. 前缀
+      if (/^[-*+]\s+/.test(trimmed)) return trimmed.replace(/^[-*+]\s+/, '')
+      if (/^\d+[.)]\s+/.test(trimmed)) return trimmed.replace(/^\d+[.)]\s+/, '')
+      // 分隔线：整行丢弃
+      if (/^([-*_]\s*){3,}$/.test(trimmed)) return ''
+      return trimmed
+    })
+    .filter((line) => line.length > 0)
+    .map(stripInline)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
+ * 生成纯文本摘要：先剥离 Markdown 标记，再按字符上限截断并补省略号。
+ * 用于首页卡片、置顶笔记等列表预览，避免直接展示原始 Markdown 源码。
+ */
+export function mdToExcerpt(md: string, limit = 120): string {
+  const text = mdToPlainText(md)
+  if (text.length <= limit) return text
+  // 截断点尽量落在词/句边界，避免把词切一半
+  const slice = text.slice(0, limit)
+  const boundary = Math.max(
+    slice.lastIndexOf('，'),
+    slice.lastIndexOf('。'),
+    slice.lastIndexOf('、'),
+    slice.lastIndexOf(' '),
+  )
+  const cut = boundary > limit * 0.6 ? slice.slice(0, boundary) : slice
+  return `${cut.trimEnd()}…`
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')

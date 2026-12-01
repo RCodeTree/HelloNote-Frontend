@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
       <button
         type="button"
         class="sidebar__brand"
-        :title="!isMobile && effectiveMode !== 'full' ? '展开侧边栏' : undefined"
+        v-tip="!isMobile && effectiveMode !== 'full' ? '展开侧边栏' : ''"
         @click="onBrandClick"
       >
         <AppLogo :show-text="!sidebarCollapsed" />
@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
         :to="item.to"
         class="sidebar__link"
         :class="{ 'is-active': item.active(route.path) }"
-        :title="sidebarCollapsed ? item.label : undefined"
+        v-tip="sidebarCollapsed ? item.label : ''"
         @click="onNavClick"
       >
         <span class="sidebar__link-icon"><AppIcon :name="item.icon" :size="20" /></span>
@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
         type="button"
         class="sidebar__mode"
         :class="{ 'is-active': effectiveMode === 'full' }"
-        title="完整侧栏"
+        v-tip="'完整侧栏'"
         aria-label="完整侧栏"
         @click="setMode('full')"
       >
@@ -205,7 +205,7 @@ onBeforeUnmount(() => {
         type="button"
         class="sidebar__mode"
         :class="{ 'is-active': effectiveMode === 'rail' }"
-        title="仅显示图标"
+        v-tip="'仅显示图标'"
         aria-label="仅显示图标"
         @click="setMode('rail')"
       >
@@ -215,7 +215,7 @@ onBeforeUnmount(() => {
         type="button"
         class="sidebar__mode"
         :class="{ 'is-active': effectiveMode === 'hidden' }"
-        title="自动隐藏（鼠标靠近左缘弹出）"
+        v-tip="'自动隐藏（鼠标靠近左缘弹出）'"
         aria-label="自动隐藏"
         @click="setMode('hidden')"
       >

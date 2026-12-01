@@ -109,7 +109,7 @@ onBeforeUnmount(() => {
       type="button"
       class="social__btn"
       :class="{ 'is-active': commentsOpen }"
-      :title="commentsOpen ? '收起评论' : '评论'"
+      :aria-label="commentsOpen ? '收起评论' : '评论'"
       :aria-expanded="commentsOpen"
       @click.stop="toggleComments"
     >
@@ -122,7 +122,7 @@ onBeforeUnmount(() => {
       type="button"
       class="social__btn social__btn--like"
       :class="{ 'is-liked': likeState.likedByMe }"
-      :title="likeState.likedByMe ? '取消点赞' : '点赞'"
+      :aria-label="likeState.likedByMe ? '取消点赞' : '点赞'"
       :disabled="liking"
       @click.stop="onLike"
     >

@@ -53,8 +53,8 @@ const dateLabel = computed(() => {
         />
       </div>
       <div class="public-card__stats">
-        <span title="点赞数"><AppIcon name="heart" :size="13" /> {{ note.likeCount }}</span>
-        <span title="评论数"><AppIcon name="message" :size="13" /> {{ note.commentCount }}</span>
+        <span><AppIcon name="heart" :size="13" /> {{ note.likeCount }}</span>
+        <span><AppIcon name="message" :size="13" /> {{ note.commentCount }}</span>
       </div>
     </div>
   </article>

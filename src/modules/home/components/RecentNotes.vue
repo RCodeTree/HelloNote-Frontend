@@ -38,7 +38,6 @@ function openAll(): void {
     <div class="home-section-heading">
       <div>
         <h2 id="recent-notes-title" class="home-section-heading__title">最近编辑</h2>
-        <p class="home-section-heading__sub">继续从上次停下的地方开始</p>
       </div>
       <button type="button" class="home-text-link" @click="openAll">
         查看全部
@@ -55,11 +54,7 @@ function openAll(): void {
       <button type="button" @click="reload()">重试</button>
     </div>
 
-    <EmptyState
-      v-else-if="!notes.length"
-      title="还没有记录任何笔记"
-      description="从记录第一条笔记开始，构建自己的知识空间。"
-    />
+    <EmptyState v-else-if="!notes.length" title="还没有记录任何笔记" />
 
     <div v-else class="recent-notes__grid">
       <NoteCardItem v-for="note in notes" :key="note.id" :note="note" />
@@ -73,6 +68,10 @@ function openAll(): void {
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
+  /* 卡片列数按主栏实际宽度决策（见 HomePage 的容器查询），
+     避免侧栏展开时主栏变窄却仍维持两列、卡片被压到 170px。 */
+  container-type: inline-size;
+  container-name: recent-notes;
 }
 
 .home-section-heading {
@@ -87,12 +86,6 @@ function openAll(): void {
   font-size: clamp(18px, 2.4vw, 22px);
   font-weight: 600;
   color: var(--text-primary);
-}
-
-.home-section-heading__sub {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .home-text-link {
@@ -119,6 +112,13 @@ function openAll(): void {
 }
 
 @media (max-width: 900px) {
+  .recent-notes__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 主栏窄于阈值时改为单列：卡片宽度不再被挤到难以阅读 */
+@container recent-notes (max-width: 520px) {
   .recent-notes__grid {
     grid-template-columns: 1fr;
   }

@@ -292,7 +292,6 @@ onBeforeUnmount(() => {
           :class="{ 'is-open': pickerOpen }"
           :aria-expanded="pickerOpen"
           aria-label="选择日期"
-          title="点击选择日期"
           @click="togglePicker"
         >
           {{ year }}年{{ month + 1 }}月
@@ -307,7 +306,7 @@ onBeforeUnmount(() => {
         >
           <AppIcon name="chevron-right" :size="16" />
         </button>
-        <button class="calendar__today" title="回到今天" @click="goToday">今</button>
+        <button class="calendar__today" @click="goToday">今</button>
 
         <!-- 日期选择面板：输入 + 点击两种选择方式 -->
         <div v-if="pickerOpen" class="calendar__picker">
@@ -387,7 +386,6 @@ onBeforeUnmount(() => {
               'is-selected': selectedKey === cell.key,
             },
           ]"
-          :title="cell.future ? '' : `查看 ${formatDateCN(cell.key)}`"
           @mouseenter="onHover(cell)"
           @click="selectDate(cell.key)"
         >

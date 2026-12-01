@@ -466,7 +466,7 @@ function formatDate(value: string | undefined): string {
     <!-- 顶栏：返回 / 笔记切换下拉 / 保存状态与操作 -->
     <header class="editor__topbar">
       <div class="editor__topbar-left">
-        <button class="editor__iconbtn" title="返回列表" @click="router.push('/notes')">
+        <button class="editor__iconbtn" aria-label="返回列表" @click="router.push('/notes')">
           <AppIcon name="chevron-left" :size="18" />
         </button>
         <span class="editor__divider" />
@@ -511,7 +511,7 @@ function formatDate(value: string | undefined): string {
             <MenuButton
               class="editor__iconbtn"
               :class="{ 'is-active': open }"
-              title="导出笔记到本地"
+              aria-label="导出笔记到本地"
             >
               <AppIcon name="download" :size="17" />
             </MenuButton>
@@ -534,7 +534,7 @@ function formatDate(value: string | undefined): string {
             v-if="isEdit"
             class="editor__iconbtn"
             :class="{ 'is-active': form.isPinned }"
-            :title="form.isPinned ? '取消置顶' : '置顶'"
+            :aria-label="form.isPinned ? '取消置顶' : '置顶'"
             @click="togglePinLocal"
           >
             <AppIcon name="pin" :size="17" />
@@ -542,12 +542,12 @@ function formatDate(value: string | undefined): string {
           <button
             class="editor__iconbtn"
             :class="{ 'is-active': form.isPublic }"
-            :title="form.isPublic ? '设为私密' : '公开到笔记广场'"
+            :aria-label="form.isPublic ? '设为私密' : '公开到笔记广场'"
             @click="togglePublicLocal"
           >
             <AppIcon name="eye" :size="17" />
           </button>
-          <button v-if="isEdit" class="editor__iconbtn editor__iconbtn--danger" title="删除笔记" @click="requestDelete">
+          <button v-if="isEdit" class="editor__iconbtn editor__iconbtn--danger" aria-label="删除笔记" @click="requestDelete">
             <AppIcon name="trash" :size="17" />
           </button>
           <!-- 评论 / 点赞：图标入口，点击展开悬浮框 -->

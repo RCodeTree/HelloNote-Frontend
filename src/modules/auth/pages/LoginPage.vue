@@ -18,11 +18,12 @@ const showLoginPassword = ref(false)
 const showRegisterPassword = ref(false)
 const submitting = ref(false)
 const busy = computed(() => submitting.value || auth.loading)
-const showDevAccount = import.meta.env.DEV
 
 const bookOpen = ref(false)
 const sheetVisible = ref(false)
 const formHost = ref<HTMLElement | null>(null)
+// 翻页方向：登录 → 注册视为「向后翻」，注册 → 登录视为「向前回翻」
+const flipDirection = ref<'forward' | 'backward'>('forward')
 
 let revealTimer: ReturnType<typeof setTimeout> | null = null
 let closeTimer: ReturnType<typeof setTimeout> | null = null
@@ -72,13 +73,15 @@ function openBook(): void {
   clearMotionTimers()
   resetErrors()
   bookOpen.value = true
+  // 揭幕时机：等书本翻开约六成（--book-open-duration 的六成）再浮出表单，
+  // 避免表单先于书本出现、两段动效互相抢节奏。
   revealTimer = setTimeout(
     () => {
       sheetVisible.value = true
       revealTimer = null
       void nextTick(focusFirstInput)
     },
-    reducedMotion() ? 0 : 460,
+    reducedMotion() ? 0 : 620,
   )
 }
 
@@ -86,12 +89,13 @@ function closeBook(): void {
   if (!bookOpen.value || busy.value) return
   clearMotionTimers()
   sheetVisible.value = false
+  // 表格离场播完再合上书本，收拢过程才是「合上」而不是「塌陷」。
   closeTimer = setTimeout(
     () => {
       bookOpen.value = false
       closeTimer = null
     },
-    reducedMotion() ? 0 : 240,
+    reducedMotion() ? 0 : 300,
   )
 }
 
@@ -107,6 +111,8 @@ onBeforeUnmount(() => {
 
 function switchMode(next: AuthMode): void {
   if (busy.value || !sheetVisible.value || mode.value === next) return
+  // 方向只与「目标」有关：去注册页是向后翻，回登录页是向前回翻
+  flipDirection.value = next === 'register' ? 'forward' : 'backward'
   mode.value = next
   resetErrors()
 }
@@ -195,7 +201,6 @@ async function onSubmit(): Promise<void> {
 
         <div class="book__cover" aria-hidden="true">
           <div class="book__cover-inner">
-            <span class="book__eyebrow">A quiet place for your thoughts.</span>
             <AppLogo :show-text="true" />
             <span class="book__divider" />
             <strong class="book__title">打开你的笔记</strong>
@@ -217,15 +222,9 @@ async function onSubmit(): Promise<void> {
             <span v-if="bookOpen" class="auth-sheet__handle" aria-hidden="true" />
             <header class="auth-sheet__head">
               <div class="auth-sheet__heading">
-                <p class="auth-sheet__kicker">
-                  {{ mode === 'login' ? 'Welcome back' : 'New chapter' }}
-                </p>
                 <h1 id="auth-title" class="auth-sheet__title">
                   {{ mode === 'login' ? '欢迎回来' : '开始记录' }}
                 </h1>
-                <p class="auth-sheet__sub">
-                  {{ mode === 'login' ? '继续整理属于你的想法。' : '创建账号，拥有一处安静的知识空间。' }}
-                </p>
               </div>
             </header>
 
@@ -253,7 +252,7 @@ async function onSubmit(): Promise<void> {
             </div>
 
             <div class="auth-sheet__body">
-              <Transition name="form-swap" mode="out-in">
+              <Transition :name="flipDirection === 'forward' ? 'form-flip-forward' : 'form-flip-backward'" mode="out-in">
                 <form :key="mode" class="login-form" novalidate @submit.prevent="onSubmit">
                   <template v-if="mode === 'login'">
                     <BaseInput
@@ -352,11 +351,6 @@ async function onSubmit(): Promise<void> {
                 </form>
               </Transition>
             </div>
-
-            <footer class="auth-sheet__footer">
-              <p>一处安静的地方，安放你的想法。</p>
-              <p v-if="showDevAccount" class="auth-sheet__dev">开发环境账号：demo / demo1234</p>
-            </footer>
           </section>
         </Transition>
       </div>
@@ -381,6 +375,26 @@ async function onSubmit(): Promise<void> {
     clamp(292px, 28vw, 400px),
     calc(100vw - var(--book-w) - var(--stage-gap) - 2 * var(--gutter) - 4px)
   );
+
+  /* 书本开启时序：集中声明，翻页 / 封面 / 书页 / 阴影共用同一节奏，
+     避免各处写死时长后彼此错位。整体比原值放慢约三成，
+     曲线取「起步柔和、末段稳稳落定」，读起来像被缓缓掀开而不是弹出。 */
+  --book-open-duration: 1000ms;
+  --book-open-ease: cubic-bezier(0.45, 0.05, 0.25, 1);
+  /* 收拢比展开快：关闭属于「退出」，拖沓会让人以为没响应 */
+  --book-close-duration: 560ms;
+  --book-close-fade-duration: 300ms;
+  /* 半透明与阴影比位移略早收尾，避免书本尚未翻到位阴影就已淡掉 */
+  --book-fade-duration: 520ms;
+  --book-shadow-duration: 640ms;
+  /* 翻页高光在封面转动稍后才入场，读起来是「书页被掀起来」而非「贴纸划过」 */
+  --book-turn-delay: 140ms;
+  /* 表单浮现比书本动作略短：书本先落定，表单再逐块铺开收尾 */
+  --sheet-enter-duration: 480ms;
+  --sheet-part-duration: 440ms;
+  /* 登录 / 注册切换翻页：一页翻走、一页翻进，时长与缓动一致 */
+  --form-flip-duration: 420ms;
+  --form-flip-ease: cubic-bezier(0.4, 0, 0.2, 1);
 
   position: relative;
   width: 100%;
@@ -438,13 +452,16 @@ async function onSubmit(): Promise<void> {
   width: var(--book-w);
   height: var(--book-h);
   transform-style: preserve-3d;
-  transition: transform 760ms var(--ease-emphasized);
+  /* 过渡时长取「目标状态」：基础态写关闭节奏，.is-open 写开启节奏，
+     展开慢条斯理、收拢干脆利落。 */
+  transition: transform var(--book-close-duration) var(--book-open-ease);
 }
 
 /* 展开后把「书本 + 表单」整组左移半个组宽，使这一组正好居中于视口，
    既不会把表单推到右侧被裁切，书本也不会偏出画面。 */
 .book-stage.is-open .book {
   transform: translateX(calc((var(--stage-gap) + var(--sheet-w)) / -2));
+  transition-duration: var(--book-open-duration);
 }
 
 .book__shadow {
@@ -458,12 +475,14 @@ async function onSubmit(): Promise<void> {
   background: color-mix(in srgb, var(--text-primary) 24%, transparent);
   filter: blur(18px);
   transform: translateZ(-40px);
-  transition: opacity 420ms var(--ease-standard), transform 760ms var(--ease-emphasized);
+  transition: opacity var(--book-close-fade-duration) var(--ease-standard),
+    transform var(--book-close-duration) var(--book-open-ease);
 }
 
 .book-stage.is-open .book__shadow {
   opacity: 0.5;
   transform: translateZ(-40px) translateX(calc(var(--stage-gap) * -0.5)) scaleX(1.35);
+  transition-duration: var(--book-fade-duration), var(--book-open-duration);
 }
 
 .book__stack {
@@ -486,7 +505,7 @@ async function onSubmit(): Promise<void> {
     linear-gradient(115deg, color-mix(in srgb, #e8dfcc 16%, var(--bg-card)), color-mix(in srgb, #e8dfcc 6%, var(--bg-elevated)));
   box-shadow: 4px 6px 16px color-mix(in srgb, var(--text-primary) 12%, transparent);
   transform-origin: left center;
-  transition: transform 760ms var(--ease-emphasized);
+  transition: transform var(--book-close-duration) var(--book-open-ease);
 }
 
 .book__stack i:nth-child(1) {
@@ -501,15 +520,18 @@ async function onSubmit(): Promise<void> {
 
 .book-stage.is-open .book__stack i:nth-child(1) {
   transform: translate3d(8px, 2px, -6px) rotateY(-5deg);
-  transition-delay: 60ms;
+  transition-duration: var(--book-open-duration);
+  transition-delay: 90ms;
 }
 .book-stage.is-open .book__stack i:nth-child(2) {
   transform: translate3d(12px, 0, -12px) rotateY(-9deg);
-  transition-delay: 110ms;
+  transition-duration: var(--book-open-duration);
+  transition-delay: 150ms;
 }
 .book-stage.is-open .book__stack i:nth-child(3) {
   transform: translate3d(16px, -2px, -18px) rotateY(-13deg);
-  transition-delay: 160ms;
+  transition-duration: var(--book-open-duration);
+  transition-delay: 210ms;
 }
 
 .book__cover {
@@ -536,9 +558,13 @@ async function onSubmit(): Promise<void> {
   transform-style: preserve-3d;
   backface-visibility: hidden;
   transition:
-    transform 760ms var(--ease-emphasized),
-    opacity 380ms var(--ease-standard),
-    box-shadow 420ms var(--ease-standard);
+    transform var(--book-close-duration) var(--book-open-ease),
+    opacity var(--book-close-fade-duration) var(--ease-standard),
+    box-shadow var(--book-close-fade-duration) var(--ease-standard),
+    /* 呼吸动画用的 translate / rotate 也纳入过渡：
+       展开时停止呼吸，属性回落才不会突然跳一下。 */
+    translate 320ms var(--ease-standard),
+    rotate 320ms var(--ease-standard);
   animation: book-breathe 6s ease-in-out infinite;
 }
 
@@ -548,6 +574,12 @@ async function onSubmit(): Promise<void> {
   box-shadow:
     12px 16px 30px color-mix(in srgb, var(--text-primary) 20%, transparent),
     inset 5px 0 10px color-mix(in srgb, var(--text-primary) 16%, transparent);
+  transition-duration:
+    var(--book-open-duration),
+    var(--book-fade-duration),
+    var(--book-shadow-duration),
+    320ms,
+    320ms;
 }
 
 .book__cover-inner {
@@ -589,14 +621,6 @@ async function onSubmit(): Promise<void> {
 .book__cover-inner :deep(.app-logo__text) {
   font-size: clamp(20px, calc(var(--book-w) * 0.072), 29px);
   letter-spacing: 0.01em;
-}
-
-.book__eyebrow {
-  font-family: var(--font-mono);
-  font-size: clamp(9px, calc(var(--book-w) * 0.032), 11px);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--accent-primary) 86%, var(--text-muted));
 }
 
 .book__divider {
@@ -645,7 +669,7 @@ async function onSubmit(): Promise<void> {
 }
 
 .book-stage.is-open .book__turn {
-  animation: page-turn 760ms var(--ease-emphasized) 80ms both;
+  animation: page-turn var(--book-open-duration) var(--book-open-ease) var(--book-turn-delay) both;
 }
 
 .auth-sheet {
@@ -702,28 +726,12 @@ async function onSubmit(): Promise<void> {
   min-width: 0;
 }
 
-.auth-sheet__kicker {
-  margin: 0 0 var(--space-1);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--accent-primary) 88%, var(--text-muted));
-}
-
 .auth-sheet__title {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(19px, calc(var(--sheet-w) * 0.065), 26px);
   font-weight: 600;
   color: var(--text-primary);
-}
-
-.auth-sheet__sub {
-  margin: var(--space-1) 0 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-muted);
 }
 
 .book__close-hit {
@@ -787,6 +795,9 @@ async function onSubmit(): Promise<void> {
 
 .auth-sheet__body {
   min-width: 0;
+  /* 透视容器：让登录 / 注册切换的 3D 翻页有纵深，
+     翻到 90° 时书页近大远小，而不是扁平地左右挤压。 */
+  perspective: 1200px;
 }
 
 .login-form {
@@ -841,35 +852,18 @@ async function onSubmit(): Promise<void> {
   color: var(--accent-primary);
 }
 
-.auth-sheet__footer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--border-default);
-  color: var(--text-muted);
-  text-align: center;
-}
-
-.auth-sheet__footer p {
-  margin: 0;
-  font-size: 12px;
-}
-
-.auth-sheet__dev {
-  font-family: var(--font-mono);
-  font-size: 11px !important;
-  opacity: 0.75;
-}
-
+/* 呼吸动画只作用于独立的 translate / rotate 属性，
+   把 transform 完整留给封面的 3D 翻转过渡：
+   若用 transform 实现呼吸，翻转与呼吸会互相覆盖，合上时封面会瞬间弹回。 */
 @keyframes book-breathe {
   0%,
   100% {
-    transform: translateY(0) rotateX(0deg);
+    translate: 0 0;
+    rotate: x 0deg;
   }
   50% {
-    transform: translateY(-6px) rotateX(2deg);
+    translate: 0 -6px;
+    rotate: x 2deg;
   }
 }
 
@@ -878,7 +872,8 @@ async function onSubmit(): Promise<void> {
     opacity: 0;
     transform: rotateY(0deg);
   }
-  18% {
+  /* 高光峰值后移：书页先被掀起一小段，纸面反光才逐渐铺开 */
+  24% {
     opacity: 0.85;
   }
   100% {
@@ -899,31 +894,31 @@ async function onSubmit(): Promise<void> {
 }
 
 .auth-sheet > * {
-  animation: sheet-part-in 420ms var(--ease-emphasized) both;
+  animation: sheet-part-in var(--sheet-part-duration) var(--ease-emphasized) both;
 }
 .auth-sheet > :nth-child(1) {
   animation-delay: 40ms;
 }
 .auth-sheet > :nth-child(2) {
-  animation-delay: 100ms;
+  animation-delay: 110ms;
 }
 .auth-sheet > :nth-child(3) {
-  animation-delay: 160ms;
+  animation-delay: 180ms;
 }
 .auth-sheet > :nth-child(4) {
-  animation-delay: 220ms;
+  animation-delay: 250ms;
 }
 
 .sheet-enter-active {
   transition:
-    opacity 420ms var(--ease-emphasized),
-    transform 420ms var(--ease-emphasized);
+    opacity var(--sheet-enter-duration) var(--ease-emphasized),
+    transform var(--sheet-enter-duration) var(--ease-emphasized);
 }
 
 .sheet-leave-active {
   transition:
-    opacity 200ms var(--ease-standard),
-    transform 200ms var(--ease-standard);
+    opacity 260ms var(--ease-standard),
+    transform 260ms var(--ease-standard);
 }
 
 .sheet-enter-from {
@@ -936,21 +931,39 @@ async function onSubmit(): Promise<void> {
   transform: translateX(12px) scale(0.98);
 }
 
-.form-swap-enter-active,
-.form-swap-leave-active {
+/* 登录 / 注册切换：3D 翻页。前进（去注册）旧页向左翻走、新页从右翻进；
+   后退（回登录）方向相反。backface-visibility 隐藏翻转后的镜像面，
+   翻到 ±90° 附近时页面接近消失，与新页自然衔接，不会出现两张纸叠影。 */
+.form-flip-forward-enter-active,
+.form-flip-forward-leave-active,
+.form-flip-backward-enter-active,
+.form-flip-backward-leave-active {
   transition:
-    opacity var(--duration-base) var(--ease-standard),
-    transform var(--duration-base) var(--ease-standard);
+    opacity var(--form-flip-duration) var(--form-flip-ease),
+    transform var(--form-flip-duration) var(--form-flip-ease);
+  transform-origin: center center;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
 }
 
-.form-swap-enter-from {
+/* 前进：旧页翻到左侧，新页从右侧翻入 */
+.form-flip-forward-leave-to {
   opacity: 0;
-  transform: translateY(8px);
+  transform: rotateY(-90deg);
+}
+.form-flip-forward-enter-from {
+  opacity: 0;
+  transform: rotateY(90deg);
 }
 
-.form-swap-leave-to {
+/* 后退：旧页翻到右侧，新页从左侧翻入 */
+.form-flip-backward-leave-to {
   opacity: 0;
-  transform: translateY(-8px);
+  transform: rotateY(90deg);
+}
+.form-flip-backward-enter-from {
+  opacity: 0;
+  transform: rotateY(-90deg);
 }
 
 @media (max-width: 900px) {
@@ -1074,10 +1087,15 @@ async function onSubmit(): Promise<void> {
   .auth-sheet,
   .auth-sheet > *,
   .login-tabs__item,
-  .form-swap-enter-active,
-  .form-swap-leave-active {
+  .form-flip-forward-enter-active,
+  .form-flip-forward-leave-active,
+  .form-flip-backward-enter-active,
+  .form-flip-backward-leave-active {
     animation: none !important;
     transition-duration: 0.01ms !important;
+    /* 延迟同样要清掉：否则书页仍会拖到 210ms 后才落位，与「立即呈现」的预期相悖 */
+    transition-delay: 0.01ms !important;
+    animation-delay: 0s !important;
   }
 }
 </style>

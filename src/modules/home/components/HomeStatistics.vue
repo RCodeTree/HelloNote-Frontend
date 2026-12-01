@@ -43,7 +43,6 @@ const statItems = computed(() => {
     <div class="home-section-heading">
       <div>
         <h2 id="home-statistics-title" class="home-section-heading__title">笔记概览</h2>
-        <p class="home-section-heading__sub">来自你当前知识库的真实数据</p>
       </div>
     </div>
 
@@ -88,12 +87,6 @@ const statItems = computed(() => {
   font-size: clamp(18px, 2.4vw, 22px);
   font-weight: 600;
   color: var(--text-primary);
-}
-
-.home-section-heading__sub {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .home-statistics__grid {

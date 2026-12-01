@@ -59,7 +59,7 @@ function weekdayOf(dateKey: string): string {
 
       <!-- 近 7 日迷你柱状 -->
       <div class="timecard__bars">
-        <div v-for="bar in weekBars" :key="bar.date" class="timecard__bar-col" :title="`${formatDuration(bar.seconds)}`">
+        <div v-for="bar in weekBars" :key="bar.date" class="timecard__bar-col">
           <div class="timecard__bar-track">
             <div class="timecard__bar-fill" :style="{ height: `${Math.max(bar.seconds > 0 ? 12 : 2, bar.ratio * 100)}%` }" />
           </div>

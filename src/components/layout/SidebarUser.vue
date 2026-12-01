@@ -87,7 +87,6 @@ async function handleLogout(): Promise<void> {
                 :key="opt.value"
                 class="sidebar-user__theme"
                 :class="{ 'is-active': themeStore.mode === opt.value }"
-                :title="opt.label"
                 :aria-label="opt.label"
                 :aria-pressed="themeStore.mode === opt.value"
                 @click="setMode(opt.value)"

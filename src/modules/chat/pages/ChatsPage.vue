@@ -185,7 +185,6 @@ async function submit(): Promise<void> {
         <button
           type="button"
           class="chat-window__back"
-          title="返回笔友"
           aria-label="返回笔友"
           @click="router.push('/friends')"
         >
@@ -194,7 +193,6 @@ async function submit(): Promise<void> {
         <button
           type="button"
           class="chat-window__peer"
-          title="查看笔友资料"
           aria-label="查看笔友资料"
           @click="openPeerProfile"
         >
@@ -203,7 +201,6 @@ async function submit(): Promise<void> {
             :url="peerAvatar"
             :size="34"
             :presence="peerPresence"
-            :title="peerName"
           />
           <span class="chat-window__peer-status" :class="`is-${peerPresence}`">
             {{ presenceLabel[peerPresence] }}

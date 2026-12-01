@@ -56,7 +56,6 @@ const tools: ToolItem[] = [
         type="button"
         class="toolbar__fmt"
         :class="{ 'is-active': (format ?? 'markdown') === 'markdown' }"
-        title="Markdown 格式：支持语法解析与预览"
         @mousedown.prevent
         @click="emit('changeFormat', 'markdown')"
       >
@@ -66,7 +65,6 @@ const tools: ToolItem[] = [
         type="button"
         class="toolbar__fmt"
         :class="{ 'is-active': format === 'text' }"
-        title="纯文本格式：不解析语法，不可预览"
         @mousedown.prevent
         @click="emit('changeFormat', 'text')"
       >
@@ -81,7 +79,6 @@ const tools: ToolItem[] = [
         type="button"
         class="toolbar__btn"
         :class="{ 'is-disabled': format === 'text' }"
-        :title="format === 'text' ? '纯文本格式不支持 Markdown 语法' : t.title"
         :disabled="format === 'text'"
         :aria-label="t.title"
         @mousedown.prevent
@@ -100,13 +97,6 @@ const tools: ToolItem[] = [
       class="toolbar__btn toolbar__btn--preview"
       :class="{ 'is-active': previewing, 'is-disabled': format === 'text' }"
       :disabled="format === 'text'"
-      :title="
-        format === 'text'
-          ? '纯文本格式无需预览'
-          : previewing
-            ? '返回编辑'
-            : '预览效果'
-      "
       @mousedown.prevent
       @click="emit('command', 'preview')"
     >

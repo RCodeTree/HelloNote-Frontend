@@ -171,7 +171,7 @@ onBeforeUnmount(() => {
         type="button"
         class="notify-bell"
       :class="{ 'is-active': open }"
-      :title="unreadCount > 0 ? `${unreadCount} 条未读通知` : '通知'"
+      :aria-label="unreadCount > 0 ? `${unreadCount} 条未读通知` : '通知'"
       :aria-expanded="open"
       @click.stop="toggle"
     >

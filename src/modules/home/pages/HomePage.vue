@@ -7,6 +7,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import HomeWelcome from '../components/HomeWelcome.vue'
 import HomeSearch from '../components/HomeSearch.vue'
 import HomeStatistics from '../components/HomeStatistics.vue'
+import HomeComingSoon from '../components/HomeComingSoon.vue'
 import RecentNotes from '../components/RecentNotes.vue'
 import PinnedNotes from '../components/PinnedNotes.vue'
 
@@ -35,24 +36,12 @@ function goLogin(): void {
         </aside>
       </div>
 
-      <section class="home-page__future glass-panel" aria-labelledby="home-future-title">
-        <div class="home-page__future-icon" aria-hidden="true">
-          <AppIcon name="sparkles" :size="22" />
-        </div>
-        <div>
-          <p class="home-page__future-label">后续扩展区域</p>
-          <h2 id="home-future-title" class="home-page__future-title">为知识整理留出空间</h2>
-          <p class="home-page__future-desc">
-            AI 总结、智能标签与语义搜索将在后续版本接入；当前版本只展示已经可用的真实能力。
-          </p>
-        </div>
-      </section>
+      <HomeComingSoon />
     </template>
 
     <section v-else class="home-page__login glass-panel">
       <div>
         <h2 class="home-page__login-title">登录后查看你的知识工作台</h2>
-        <p class="home-page__login-desc">笔记统计、最近编辑与置顶内容都需要登录后才能读取。</p>
       </div>
       <BaseButton @click="goLogin">
         <AppIcon name="user" :size="16" />
@@ -68,6 +57,12 @@ function goLogin(): void {
   flex-direction: column;
   gap: var(--space-8);
   min-width: 0;
+  width: 100%;
+  /* 作为容器：让内部栅格按“内容区实际可用宽度”决策，
+     而不是视口宽度——侧栏 full / rail / hidden 三态下可用宽度差异很大，
+     仅靠视口媒体查询会把主栏挤到不足以容纳两列卡片。 */
+  container-type: inline-size;
+  container-name: home;
 }
 
 .home-page__content {
@@ -78,55 +73,22 @@ function goLogin(): void {
   min-width: 0;
 }
 
+/* 内容区不足以并排“主栏 + 置顶栏”时，置顶栏落到主栏下方 */
+@media (max-width: 1000px) {
+  .home-page__content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container home (max-width: 880px) {
+  .home-page__content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .home-page__recent,
 .home-page__aside {
   min-width: 0;
-}
-
-.home-page__future {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  box-shadow: var(--shadow-card);
-}
-
-.home-page__future-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
-  border-radius: var(--radius-md);
-  background: var(--bg-secondary);
-  color: var(--accent-primary);
-}
-
-.home-page__future-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--accent-primary);
-}
-
-.home-page__future-title {
-  margin-top: 4px;
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.home-page__future-desc {
-  margin-top: 6px;
-  max-width: 680px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--text-muted);
 }
 
 .home-page__login {
@@ -149,12 +111,6 @@ function goLogin(): void {
   color: var(--text-primary);
 }
 
-.home-page__login-desc {
-  margin-top: 6px;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
 .home-page__login :deep(.base-button--primary) {
   background: var(--accent-primary);
   border-color: var(--accent-primary);
@@ -170,10 +126,6 @@ function goLogin(): void {
 @media (max-width: 640px) {
   .home-page {
     gap: var(--space-6);
-  }
-
-  .home-page__future {
-    padding: var(--space-5);
   }
 
   .home-page__login :deep(.base-button) {

@@ -9,6 +9,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import SkeletonCard from '@/components/feedback/SkeletonCard.vue'
 import { parseImportedFile } from '../utils/importNotes'
+import { mdToExcerpt } from '../utils/markdown'
 import { useToast } from '@/composables/useToast'
 
 const store = useNotesStore()
@@ -100,7 +101,8 @@ async function onFilesChosen(e: Event): Promise<void> {
 }
 
 function excerpt(content: string): string {
-  return content.replace(/\s+/g, ' ').trim().slice(0, 140) || '（空白笔记）'
+  // 剥离 Markdown 标记，只显示可读正文
+  return mdToExcerpt(content, 140) || '（空白笔记）'
 }
 
 function formatDate(value: string): string {
@@ -121,7 +123,6 @@ function formatDate(value: string): string {
         <button
           class="notes__import"
           :disabled="importing"
-          title="导入本地笔记（.txt / .md / .html）"
           @click="pickFiles"
         >
           <AppIcon name="upload" :size="16" />
@@ -193,14 +194,14 @@ function formatDate(value: string): string {
             <button
               class="note-card__act"
               :class="{ 'is-active': n.isPinned }"
-              :title="n.isPinned ? '取消置顶' : '置顶'"
+              :aria-label="n.isPinned ? '取消置顶' : '置顶'"
               @click.stop="store.togglePin(n.id)"
             >
               <AppIcon name="pin" :size="15" />
             </button>
             <button
               class="note-card__act note-card__act--danger"
-              title="删除"
+              aria-label="删除"
               @click.stop="requestDelete(n.id)"
             >
               <AppIcon name="trash" :size="15" />
@@ -422,10 +423,13 @@ function formatDate(value: string): string {
   line-height: 1.6;
   display: -webkit-box;
   -webkit-line-clamp: 3;
+  line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 .note-card__foot {
+  /* 推到底部：同一行卡片高度一致时，日期基线对齐 */
+  margin-top: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;

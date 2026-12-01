@@ -31,10 +31,6 @@ onBeforeUnmount(() => {
       <div class="splash__logo">
         <AppLogo :show-text="true" />
       </div>
-      <div class="splash__taglines">
-        <p class="splash__tagline splash__tagline--en">A quiet place for your thoughts.</p>
-        <p class="splash__tagline splash__tagline--cn">一处安静的地方，安放你的想法。</p>
-      </div>
     </div>
     <span class="splash__progress" aria-hidden="true" />
   </div>
@@ -48,7 +44,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0e0e0d;
+  /* 跟随当前主题：默认即设备系统主题，避免刷新时整屏闪黑、
+     让浅色用户误以为主题被「主动撤回深色」。 */
+  background: var(--bg-primary);
   animation: splash-exit 2400ms var(--ease-standard, ease) both;
 }
 
@@ -70,46 +68,19 @@ onBeforeUnmount(() => {
 }
 
 .splash__logo :deep(.app-logo) {
-  color: #f1eee6;
+  color: var(--text-primary);
   gap: 12px;
 }
 
 .splash__logo :deep(.app-logo__mark) {
   width: 38px;
   height: 38px;
-  color: #b49a6b;
+  color: var(--accent-primary);
 }
 
 .splash__logo :deep(.app-logo__text) {
   font-size: 26px;
   letter-spacing: 0.01em;
-}
-
-.splash__taglines {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  opacity: 0;
-  animation: splash-tagline-in 2400ms var(--ease-standard, ease) both;
-}
-
-.splash__tagline {
-  margin: 0;
-  text-align: center;
-}
-
-.splash__tagline--en {
-  color: #b49a6b;
-  font-family: var(--font-mono, monospace);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-}
-
-.splash__tagline--cn {
-  color: #a8a69d;
-  font-family: var(--font-body, sans-serif);
-  font-size: 13px;
 }
 
 .splash__progress {
@@ -118,7 +89,7 @@ onBeforeUnmount(() => {
   left: 50%;
   width: 88px;
   height: 1px;
-  background: rgba(180, 154, 107, 0.65);
+  background: color-mix(in srgb, var(--accent-primary) 65%, transparent);
   transform: translateX(-50%) scaleX(0);
   animation: splash-progress 2400ms var(--ease-standard, ease) both;
 }
@@ -169,19 +140,6 @@ onBeforeUnmount(() => {
   }
 }
 
-@keyframes splash-tagline-in {
-  0%,
-  34% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  66%,
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes splash-progress {
   0%,
   24% {
@@ -197,14 +155,12 @@ onBeforeUnmount(() => {
   .splash,
   .splash__content,
   .splash__logo,
-  .splash__taglines,
   .splash__progress {
     animation-duration: 180ms;
     animation-timing-function: linear;
   }
 
-  .splash__logo,
-  .splash__taglines {
+  .splash__logo {
     opacity: 1;
     transform: none;
   }

@@ -104,7 +104,7 @@ onBeforeUnmount(cleanup)
     <header class="square__head">
       <div>
         <h1 class="square__title">笔记广场</h1>
-        <p class="square__sub">发现平台上笔友们公开的笔记 · 共 {{ total }} 篇</p>
+        <p class="square__sub">共 {{ total }} 篇</p>
       </div>
     </header>
 

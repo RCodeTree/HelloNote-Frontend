@@ -67,7 +67,6 @@ onUnmounted(() => {
     <div class="home-search__heading">
       <div>
         <h2 id="home-search-title" class="home-search__title">快速找到一段想法</h2>
-        <p class="home-search__sub">搜索标题与正文，也可以按标签筛选。</p>
       </div>
       <span class="home-search__shortcut" aria-hidden="true">
         <kbd>Ctrl</kbd><span>+</span><kbd>K</kbd>
@@ -122,12 +121,6 @@ onUnmounted(() => {
   font-size: clamp(18px, 2.4vw, 22px);
   font-weight: 600;
   color: var(--text-primary);
-}
-
-.home-search__sub {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .home-search__shortcut {

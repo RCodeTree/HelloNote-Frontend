@@ -5,6 +5,7 @@
 @import "./glass.css";
 @import "./typography.css";
 @import "./utilities.css";
+@import "./tooltip.css";
 
 @tailwind base;
 @tailwind components;

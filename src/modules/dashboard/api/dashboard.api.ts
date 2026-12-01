@@ -1,4 +1,5 @@
 import http from '@/services/http/client'
+import { mdToExcerpt } from '@/modules/notes/utils/markdown'
 import type {
   ActivityDay,
   ActivityRange,
@@ -35,7 +36,8 @@ function mapNote(raw: RawNote): NoteSummary {
   return {
     id: raw.id,
     title: raw.title,
-    excerpt: raw.content.replace(/\s+/g, ' ').trim().slice(0, 120),
+    // 摘要剥离 Markdown 标记，只保留可读正文（避免卡片暴露 `##`、`**` 源码）
+    excerpt: mdToExcerpt(raw.content, 120),
     isPinned: raw.is_pinned,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,

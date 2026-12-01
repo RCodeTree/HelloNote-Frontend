@@ -31,7 +31,6 @@ const activitySummary = computed(() => activity.value?.summary ?? null)
       <button
         class="dashboard-page__refresh"
         :disabled="loading"
-        title="刷新"
         aria-label="刷新"
         @click="reload()"
       >

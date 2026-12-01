@@ -138,7 +138,6 @@ onBeforeUnmount(() => {
             type="button"
             class="profile-card__avatar-btn"
             aria-label="查看头像"
-            title="点击查看头像"
             @click="openViewer"
           >
             <UserAvatar
@@ -253,7 +252,8 @@ onBeforeUnmount(() => {
           <img
             v-if="avatarUrl"
             :src="avatarUrl"
-            :alt="form.displayName || '头像'"
+            alt=""
+            :aria-label="form.displayName || '头像'"
             class="avatar-viewer__img"
           />
           <p v-else class="avatar-viewer__placeholder">暂未设置头像</p>

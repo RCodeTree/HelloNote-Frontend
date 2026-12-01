@@ -36,14 +36,16 @@ const dotSize = computed(() => Math.max(8, Math.round(props.size * 0.24)))
     class="user-avatar"
     :style="{ width: `${size}px`, height: `${size}px`, background: url ? 'transparent' : bgColor, fontSize: `${fontSize}px` }"
   >
-    <img v-if="url" :src="url" :alt="name" class="user-avatar__img" />
+    <!-- alt 置空避免浏览器原生 alt 提示框，改用 aria-label 保留无障碍名 -->
+    <img v-if="url" :src="url" alt="" :aria-label="name" class="user-avatar__img" />
     <template v-else>{{ initial }}</template>
     <span
       v-if="presence"
       class="user-avatar__presence"
       :class="`user-avatar__presence--${presence}`"
       :style="{ width: `${dotSize}px`, height: `${dotSize}px` }"
-      :title="presence ? presenceLabel[presence] : undefined"
+      :aria-label="presenceLabel[presence]"
+      role="img"
     />
   </span>
 </template>

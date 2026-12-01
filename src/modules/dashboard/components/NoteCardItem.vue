@@ -72,15 +72,21 @@ const dateLabel = computed(() => formatDate(props.note.updatedAt))
 }
 .note-card__top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
 }
 .note-card__title {
+  min-width: 0;
   font-size: 16px;
-  white-space: nowrap;
+  line-height: 1.35;
+  /* 标题允许折行（最多两行），不再被单行省略号硬截断 */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
 }
 .note-card__pin {
   color: var(--accent-primary);
@@ -92,10 +98,14 @@ const dateLabel = computed(() => formatDate(props.note.updatedAt))
   line-height: 1.6;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 .note-card__foot {
+  /* 摘要占用剩余高度，日期行始终贴底，
+     保证同一行内各卡片的日期基线一致 */
+  margin-top: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;

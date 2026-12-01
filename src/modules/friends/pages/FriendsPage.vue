@@ -307,7 +307,7 @@ async function menuTogglePin(): Promise<void> {
             @touchmove="onTouchMove"
             @touchend="onTouchEnd"
           >
-            <span class="list-item__avatar" title="查看笔友资料" @click.stop="openProfile(friend)">
+            <span class="list-item__avatar" @click.stop="openProfile(friend)">
               <UserAvatar
                 :name="friend.displayName"
                 :url="friend.avatarUrl"
@@ -326,7 +326,6 @@ async function menuTogglePin(): Promise<void> {
                   {{ privacyLabel[friend.privacy] }}
                 </span>
               </span>
-              <span class="list-item__sub">@{{ friend.username }}</span>
             </span>
           </div>
         </TransitionGroup>
@@ -495,10 +494,6 @@ async function menuTogglePin(): Promise<void> {
   font-size: 14px;
   font-weight: 600;
   color: var(--text-primary);
-}
-.list-item__sub {
-  font-size: 12px;
-  color: var(--text-muted);
 }
 .friend-list-loading {
   padding: var(--space-6) 0;

@@ -1,0 +1,96 @@
+/* ============================================================
+   平台提示气泡（v-tip 指令）
+   取代浏览器原生 title 提示：原生提示是灰色系统小框，与复古纸面风格割裂，
+   且位置、延迟、暗色主题都无法控制。这里统一为「纸签」样式——
+   卡片底色 + 细边框 + 指示角标，颜色全部取自主题变量，自动适配明暗两套主题。
+   ============================================================ */
+
+.app-tip {
+  position: fixed;
+  /* 高于弹窗层（1000 / 1200），低于开屏动画（9999） */
+  z-index: 1300;
+  max-width: min(260px, calc(100vw - 24px));
+  padding: 6px 10px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+  box-shadow:
+    var(--shadow-floating),
+    0 0 0 1px color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition:
+    opacity var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard),
+    visibility 0s linear var(--duration-fast);
+  pointer-events: none;
+}
+
+.app-tip.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+
+/* 指示角标：对齐触发元素中心，方向随展开位置翻转 */
+.app-tip::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  transform: rotate(45deg);
+}
+
+.app-tip[data-placement='top']::after,
+.app-tip[data-placement='bottom']::after {
+  left: var(--tip-caret-x, 50%);
+  margin-left: -4px;
+}
+
+.app-tip[data-placement='left']::after,
+.app-tip[data-placement='right']::after {
+  top: var(--tip-caret-y, 50%);
+  margin-top: -4px;
+}
+
+.app-tip[data-placement='top']::after {
+  bottom: -5px;
+  border-top: 0;
+  border-left: 0;
+}
+
+.app-tip[data-placement='bottom']::after {
+  top: -5px;
+  border-bottom: 0;
+  border-right: 0;
+}
+
+.app-tip[data-placement='left']::after {
+  right: -5px;
+  border-bottom: 0;
+  border-left: 0;
+}
+
+.app-tip[data-placement='right']::after {
+  left: -5px;
+  border-top: 0;
+  border-right: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-tip {
+    transition-duration: 0.01ms;
+  }
+}
