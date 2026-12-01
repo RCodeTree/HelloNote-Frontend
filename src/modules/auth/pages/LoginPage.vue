@@ -22,6 +22,7 @@ const busy = computed(() => submitting.value || auth.loading)
 const bookOpen = ref(false)
 const sheetVisible = ref(false)
 const formHost = ref<HTMLElement | null>(null)
+const bodyHost = ref<HTMLElement | null>(null)
 // 翻页方向：登录 → 注册视为「向后翻」，注册 → 登录视为「向前回翻」
 const flipDirection = ref<'forward' | 'backward'>('forward')
 
@@ -115,6 +116,37 @@ function switchMode(next: AuthMode): void {
   flipDirection.value = next === 'register' ? 'forward' : 'backward'
   mode.value = next
   resetErrors()
+}
+
+// 登录 / 注册两表单高度不同（注册多两行），切换时若不处理高度，
+// 容器会在翻页中点「塌一下再跳一下」。这里在翻页过渡的起止点分别
+// 锁定旧高度、过渡到新高度，让高度变化与 3D 翻页同一节奏完成。
+function lockBodyHeight(): void {
+  const body = bodyHost.value
+  if (!body || reducedMotion()) return
+  body.style.height = `${body.offsetHeight}px`
+}
+
+function unlockBodyHeight(target: Element): void {
+  const body = bodyHost.value
+  if (!body || reducedMotion()) return
+  const targetHeight = (target as HTMLElement).offsetHeight
+  // 下一帧再写入新高度，确保「旧高 → 新高」之间有一次重排，
+  // 高度过渡才会被 CSS transition 捕捉到，而不是直接跳变。
+  requestAnimationFrame(() => {
+    body.style.height = `${targetHeight}px`
+  })
+}
+
+function clearBodyHeight(): void {
+  const body = bodyHost.value
+  if (!body) return
+  // 过渡结束后清掉内联高度，让容器回归随内容自适应；
+  // 清空时也触发 transition，因此先关掉过渡再复位，避免二次动画。
+  body.style.transition = 'none'
+  body.style.height = ''
+  void body.offsetHeight
+  body.style.transition = ''
 }
 
 function validateLogin(): boolean {
@@ -251,8 +283,14 @@ async function onSubmit(): Promise<void> {
               </button>
             </div>
 
-            <div class="auth-sheet__body">
-              <Transition :name="flipDirection === 'forward' ? 'form-flip-forward' : 'form-flip-backward'" mode="out-in">
+            <div ref="bodyHost" class="auth-sheet__body">
+              <Transition
+                :name="flipDirection === 'forward' ? 'form-flip-forward' : 'form-flip-backward'"
+                mode="out-in"
+                @before-leave="lockBodyHeight"
+                @enter="unlockBodyHeight"
+                @after-enter="clearBodyHeight"
+              >
                 <form :key="mode" class="login-form" novalidate @submit.prevent="onSubmit">
                   <template v-if="mode === 'login'">
                     <BaseInput
@@ -798,6 +836,9 @@ async function onSubmit(): Promise<void> {
   /* 透视容器：让登录 / 注册切换的 3D 翻页有纵深，
      翻到 90° 时书页近大远小，而不是扁平地左右挤压。 */
   perspective: 1200px;
+  /* 高度过渡：与翻页时长一致，切换登录 / 注册时容器高度平滑变化，
+     而不是翻到一半突然塌陷、跳高。 */
+  transition: height var(--form-flip-duration) var(--form-flip-ease);
 }
 
 .login-form {
