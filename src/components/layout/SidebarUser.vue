@@ -7,7 +7,7 @@ import { useAuthStore } from '@/modules/auth'
 import { useTheme } from '@/composables/useTheme'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import AppIcon, { type IconName } from '@/components/common/AppIcon.vue'
-import { useAppStore } from '@/stores/app.store'
+import { useAppStore, type SidebarMode } from '@/stores/app.store'
 
 const props = withDefaults(defineProps<{ placement?: 'sidebar' | 'topbar' }>(), {
   placement: 'sidebar',
@@ -19,7 +19,7 @@ const router = useRouter()
 const { themeStore, options, setMode } = useTheme()
 
 const { user, isAuthenticated } = storeToRefs(auth)
-const { sidebarCollapsed, isMobile } = storeToRefs(app)
+const { sidebarCollapsed, isMobile, effectiveMode } = storeToRefs(app)
 
 const isTopbar = computed(() => props.placement === 'topbar')
 const compact = computed(() => isTopbar.value || (sidebarCollapsed.value && !isMobile.value))
@@ -30,10 +30,25 @@ const activeThemeIndex = computed(() => {
   return i < 0 ? 0 : i
 })
 
+// 布局三态（从侧栏底部移入本菜单），与主题共用同一套分段控件样式
+const layoutOptions: { value: SidebarMode; label: string; icon: IconName }[] = [
+  { value: 'full', label: '完整侧栏', icon: 'layout-full' },
+  { value: 'rail', label: '仅显示图标', icon: 'layout-rail' },
+  { value: 'hidden', label: '自动隐藏', icon: 'layout-hidden' },
+]
+const activeLayoutIndex = computed(() => {
+  const i = layoutOptions.findIndex((o) => o.value === effectiveMode.value)
+  return i < 0 ? 0 : i
+})
+
 function iconFor(mode: string): IconName {
   if (mode === 'light') return 'sun'
   if (mode === 'dark') return 'moon'
   return 'monitor'
+}
+
+function setLayoutMode(mode: SidebarMode): void {
+  app.setSidebarMode(mode)
 }
 
 function openProfile(): void {
@@ -92,6 +107,25 @@ async function handleLogout(): Promise<void> {
                 @click="setMode(opt.value)"
               >
                 <AppIcon :name="iconFor(opt.value)" :size="16" />
+              </button>
+            </div>
+          </div>
+
+          <!-- 布局切换：与主题同一行样式；移动端侧栏是抽屉、没有三态，故顶栏菜单不展示 -->
+          <div v-if="!isTopbar" class="sidebar-user__section">
+            <span class="sidebar-user__section-label">布局</span>
+            <div class="sidebar-user__themes" :style="{ '--theme-index': activeLayoutIndex }">
+              <span class="sidebar-user__theme-indicator" aria-hidden="true" />
+              <button
+                v-for="opt in layoutOptions"
+                :key="opt.value"
+                class="sidebar-user__theme"
+                :class="{ 'is-active': effectiveMode === opt.value }"
+                :aria-label="opt.label"
+                :aria-pressed="effectiveMode === opt.value"
+                @click="setLayoutMode(opt.value)"
+              >
+                <AppIcon :name="opt.icon" :size="16" />
               </button>
             </div>
           </div>
@@ -250,7 +284,7 @@ async function handleLogout(): Promise<void> {
 .sidebar-user__item--danger:hover {
   color: var(--danger);
 }
-/* 菜单内的主题切换区块 */
+/* 菜单内的分段设置区块：主题 / 布局共用同一套行与控件样式 */
 .sidebar-user__section {
   display: flex;
   align-items: center;

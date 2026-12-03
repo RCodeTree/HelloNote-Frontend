@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import { useAppStore, type SidebarMode } from '@/stores/app.store'
+import { useAppStore } from '@/stores/app.store'
 import AppIcon, { type IconName } from '@/components/common/AppIcon.vue'
 import AppLogo from '@/components/common/AppLogo.vue'
 import SidebarUser from '@/components/layout/SidebarUser.vue'
@@ -56,12 +56,6 @@ const navItems: NavItem[] = [
 /** 当前激活项索引；-1 表示当前页面不属于任何导航项（如登录页），此时隐藏指示器 */
 const activeIndex = computed(() => navItems.findIndex((i) => i.active(route.path)))
 
-// 切换侧栏显示模式（full / rail / hidden）
-function setMode(mode: SidebarMode): void {
-  app.setSidebarMode(mode)
-  peeking.value = false
-}
-
 // 点击品牌标题：大屏展开为完整侧栏（不再导航首页）；移动端保持「回首页 + 收抽屉」
 function onBrandClick(): void {
   if (isMobile.value) {
@@ -106,6 +100,12 @@ function syncIndicator(): void {
 // 路由 / 侧栏形态变化后重新测量（等 DOM 更新完成）
 watch([activeIndex, sidebarCollapsed, isMobile, effectiveMode, mobileOpen], () => {
   void nextTick(syncIndicator)
+})
+
+// 布局模式已移入用户菜单：模式变化后退出悬浮态，
+// 避免 hidden 与其他模式互切时侧栏停在「悬浮可见」的中间态。
+watch(effectiveMode, () => {
+  peeking.value = false
 })
 
 onMounted(() => {
@@ -188,40 +188,6 @@ onBeforeUnmount(() => {
         <span class="sidebar__link-label">{{ item.label }}</span>
       </RouterLink>
     </nav>
-
-    <!-- 大屏：三种展开状态切换（完整 / 仅图标 / 自动隐藏），图标置于侧栏内 -->
-    <div v-if="!isMobile" class="sidebar__modes" role="group" aria-label="侧栏显示模式">
-      <button
-        type="button"
-        class="sidebar__mode"
-        :class="{ 'is-active': effectiveMode === 'full' }"
-        v-tip="'完整侧栏'"
-        aria-label="完整侧栏"
-        @click="setMode('full')"
-      >
-        <AppIcon name="layout-full" :size="16" />
-      </button>
-      <button
-        type="button"
-        class="sidebar__mode"
-        :class="{ 'is-active': effectiveMode === 'rail' }"
-        v-tip="'仅显示图标'"
-        aria-label="仅显示图标"
-        @click="setMode('rail')"
-      >
-        <AppIcon name="layout-rail" :size="16" />
-      </button>
-      <button
-        type="button"
-        class="sidebar__mode"
-        :class="{ 'is-active': effectiveMode === 'hidden' }"
-        v-tip="'自动隐藏（鼠标靠近左缘弹出）'"
-        aria-label="自动隐藏"
-        @click="setMode('hidden')"
-      >
-        <AppIcon name="layout-hidden" :size="16" />
-      </button>
-    </div>
 
     <!-- 桌面侧栏底部保留用户入口；小屏已提取到顶栏，避免占用底部面板 -->
     <SidebarUser v-if="!isMobile" />
@@ -455,47 +421,6 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
 }
 
-/* 三态模式切换器：完整宽时横排，仅图标时竖排 */
-.sidebar__modes {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--radius-md);
-  background: var(--bg-secondary);
-}
-.sidebar--collapsed .sidebar__modes {
-  flex-direction: column;
-  padding: 2px;
-}
-.sidebar__mode {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 24px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: color var(--duration-fast) var(--ease-standard),
-    background-color var(--duration-fast) var(--ease-standard),
-    transform var(--duration-fast) var(--ease-emphasized);
-}
-.sidebar__mode:hover {
-  color: var(--text-primary);
-  background: var(--bg-card);
-}
-.sidebar__mode.is-active {
-  color: var(--accent-primary);
-  background: var(--bg-card);
-}
-.sidebar__mode:active {
-  transform: scale(0.92);
-}
-
 /* 小型设备：遮罩 + 悬浮抽屉（入口为布局壳顶栏左上角的汉堡按钮）。
    卡片形态由上面的 .sidebar--mobile 共用规则提供：四边留白、圆角、浮层阴影，
    呼出/收起均为 translateX 过渡，与大屏自动隐藏保持一致。 */
@@ -554,8 +479,7 @@ onBeforeUnmount(() => {
   .sidebar__indicator,
   .sidebar__link,
   .sidebar__link-icon,
-  .sidebar__link-label,
-  .sidebar__mode {
+  .sidebar__link-label {
     transition-duration: 0.01ms !important;
   }
 }
