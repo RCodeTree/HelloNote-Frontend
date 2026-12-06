@@ -81,9 +81,21 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: '个人中心', layout: 'default', requiresAuth: true },
   },
   {
+    path: '/403',
+    name: 'forbidden',
+    component: () => import('@/modules/home/pages/ForbiddenPage.vue'),
+    meta: { title: '访问受限', layout: 'blank' },
+  },
+  {
+    path: '/500',
+    name: 'server-error',
+    component: () => import('@/modules/home/pages/ServerErrorPage.vue'),
+    meta: { title: '服务异常', layout: 'blank' },
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/modules/home/pages/NotFoundPage.vue'),
-    meta: { title: '页面未找到', layout: 'default' },
+    meta: { title: '页面未找到', layout: 'blank' },
   },
 ]

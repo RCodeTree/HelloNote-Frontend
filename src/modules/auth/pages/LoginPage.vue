@@ -12,6 +12,7 @@ type AuthMode = 'login' | 'register'
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
+const sessionExpired = computed(() => route.query.reason === 'expired')
 
 const mode = ref<AuthMode>('login')
 const showLoginPassword = ref(false)
@@ -372,6 +373,14 @@ async function onSubmit(): Promise<void> {
                     </BaseInput>
                   </template>
 
+                  <p
+                    v-if="sessionExpired && !auth.error"
+                    class="login-form__notice"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    登录状态已过期，请重新登录。
+                  </p>
                   <p v-if="auth.error" class="login-form__error" role="alert" aria-live="polite">
                     {{ auth.error }}
                   </p>
@@ -853,6 +862,14 @@ async function onSubmit(): Promise<void> {
   font-size: 12px;
   line-height: 18px;
   color: var(--danger);
+  text-align: center;
+}
+
+.login-form__notice {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--accent-primary);
   text-align: center;
 }
 

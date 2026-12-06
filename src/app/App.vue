@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import BlankLayout from '@/layouts/BlankLayout.vue'
@@ -9,6 +9,7 @@ import { useAppStore } from '@/stores/app.store'
 import { useAuthStore } from '@/modules/auth/stores/auth.store'
 import { useActivityTracker } from '@/modules/dashboard/composables/useActivityTracker'
 import { useNotifications } from '@/composables/useNotifications'
+import { registerAppErrorHandler, type AppErrorPayload } from '@/composables/useAppError'
 
 const SPLASH_KEY = 'hellonote_splash_seen'
 
@@ -21,6 +22,40 @@ const splashVisible = ref(false)
 // 导航完成前 route 仍是 START_LOCATION（meta 为空），此时渲染布局会先落到
 // DefaultLayout，把侧边栏和空内容区闪出来，随后守卫才重定向到登录页。
 const routeReady = ref(false)
+
+// 请求层上报的页面级错误：首屏导航未落地前先暂存，避免与守卫重定向互相打断。
+const deferredError = ref<AppErrorPayload | null>(null)
+
+function navigateToError(payload: AppErrorPayload): void {
+  const name = payload.kind === 'forbidden' ? 'forbidden' : 'server-error'
+  if (route.name === name) return
+
+  const query: Record<string, string> = {}
+  if (payload.from && payload.from !== '/' && payload.from !== route.fullPath) {
+    query.from = payload.from
+  }
+  if (payload.kind === 'server' && payload.status) {
+    query.status = String(payload.status)
+  }
+  void router.replace({ name, query })
+}
+
+registerAppErrorHandler((payload) => {
+  if (!routeReady.value) {
+    deferredError.value = payload
+    return
+  }
+  navigateToError(payload)
+})
+
+watch(routeReady, (ready) => {
+  if (!ready || !deferredError.value) return
+  const payload = deferredError.value
+  deferredError.value = null
+  navigateToError(payload)
+})
+
+onBeforeUnmount(() => registerAppErrorHandler(null))
 
 function hasSeenSplash(): boolean {
   try {

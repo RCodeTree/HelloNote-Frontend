@@ -51,6 +51,9 @@ import {
   Info,
   BookOpen,
   Reply as ReplyIcon,
+  Compass,
+  ShieldAlert,
+  ServerCrash,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
@@ -106,6 +109,9 @@ export type IconName =
   | 'info'
   | 'book-open'
   | 'reply'
+  | 'compass'
+  | 'shield'
+  | 'server'
 
 const props = withDefaults(
   defineProps<{
@@ -171,6 +177,9 @@ const iconMap: Record<IconName, Component> = {
   info: Info,
   'book-open': BookOpen,
   reply: ReplyIcon,
+  compass: Compass,
+  shield: ShieldAlert,
+  server: ServerCrash,
 }
 
 const Icon = iconMap[props.name]
