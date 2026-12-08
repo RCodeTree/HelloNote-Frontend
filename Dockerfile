@@ -19,7 +19,7 @@ RUN pnpm build
 
 
 # ============ 阶段 2：nginx 运行镜像 ============
-FROM nginx:slim
+FROM nginx:alpine
 
 COPY --from=frontend_builder /HelloNote-Frontend/dist/ /usr/share/nginx/html/
 
