@@ -9,7 +9,7 @@ WORKDIR /HelloNote-Frontend
 
 # 先复制依赖清单，依赖不变时可复用缓存层
 COPY package*.json pnpm-lock.yaml ./
-RUN pnpm ci
+RUN pnpm install --frozen-lockfile
 
 # VITE_ 变量在构建期由 Vite 从 .env.production 读取并编译进前端代码。
 # .env 不进 Git，但需进入构建上下文（见 .dockerignore）；
