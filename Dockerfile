@@ -1,5 +1,5 @@
 # ============ 阶段 1：构建前端静态资源 ============
-FROM node:24-alpine AS frontend_builder
+FROM node:24-slim AS frontend_builder
 
 # 用 npm 安装 pnpm，明确锁定版本，与 package.json 的 packageManager 保持一致
 RUN npm config set registry https://registry.npmmirror.com/ \
