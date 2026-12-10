@@ -18,13 +18,12 @@ export const presenceLabel: Record<Presence, string> = {
 
 /**
  * 解析后端返回的活跃时间。
- * 后端存储的是 naive UTC datetime，JSON 序列化后不带时区标记（如 2026-11-30T03:42:21）。
- * 浏览器 new Date() 会按本地时区解析，在 UTC+8 环境产生 8 小时偏差，
- * 导致明明刚活跃的用户被判为离线。因此无时区标记时补 'Z' 强制按 UTC 解析。
+ * 后端所有 DATETIME 均为业务本地时间（UTC+8），JSON 序列化后不带时区标记
+ * （如 2026-11-30T11:42:21）。浏览器 new Date() 会按本地时区解析，
+ * 不能再补 'Z' 当成 UTC，否则会产生 8 小时偏差、把刚活跃的用户判为离线。
  */
 function parseActiveTime(value: string): number {
-  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
-  return new Date(hasTimezone ? value : `${value}Z`).getTime()
+  return new Date(value).getTime()
 }
 
 /**
